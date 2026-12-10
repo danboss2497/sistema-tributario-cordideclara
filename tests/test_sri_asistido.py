@@ -8,7 +8,7 @@ import pytest
 from app.config import settings
 from app.modules.sri import portal as portales
 from app.modules.sri.portal import selectores
-from app.modules.sri.portal.errores import CredencialesInvalidas, NavegadorNoDisponible
+from app.modules.sri.portal.errores import CredencialesInvalidas, NavegadorNoDisponible, VentanaCerrada
 from app.modules.sri.portal.playwright_portal import PortalPlaywright
 from app.modules.sri.simulador import SimuladorSRI, documentos_demo
 from tests.ayudas import crear_contribuyente, enviar, entrar, ruc_nuevo
@@ -77,6 +77,61 @@ def test_consulta_rechazada_la_persona_pulsa_consultar_y_continua():
             p.iniciar_sesion("demo", "demo")
             claves = [c.clave_acceso for c in p.buscar("compras", *NOV)]
     assert len(claves) == 2 and "Consultar" in persona.avisos[0]
+
+
+@sin_navegador
+def test_captcha_incorrecta_con_tabla_vacia_no_se_toma_como_mes_sin_comprobantes():
+    """Caso real (10/12/2026): el SRI respondió «Captcha incorrecta» y además la tabla vacía; el sistema contó 0
+    comprobantes y cerró el navegador. Ahora pide a la persona pulsar «Consultar» y sigue."""
+    with SimuladorSRI(documentos_demo(RUC, cantidad=2), captcha_rechazado=True, rechazo_con_vacio=True) as sim:
+        def pulsar(page):
+            sim.captcha_rechazado = False
+            page.click("#btn-buscar")
+
+        p, persona = _portal(selectores._simulado(sim.url), pulsar)
+        with p:
+            p.iniciar_sesion("demo", "demo")
+            claves = [c.clave_acceso for c in p.buscar("compras", *NOV)]
+    assert len(claves) == 2 and "Captcha incorrecta" in persona.avisos[0] and "no la cierre" in persona.avisos[0]
+
+
+@sin_navegador
+def test_si_el_portal_vuelve_a_rechazar_pide_consultar_otra_vez_sin_cerrar():
+    with SimuladorSRI(documentos_demo(RUC, cantidad=2), captcha_rechazado=True) as sim:
+        def pulsar(page):
+            if len(persona.avisos) >= 2:          # la segunda vez el portal ya acepta la consulta
+                sim.captcha_rechazado = False
+            page.click("#btn-buscar")
+
+        p, persona = _portal(selectores._simulado(sim.url), pulsar, espera=8)
+        with p:
+            p.iniciar_sesion("demo", "demo")
+            claves = [c.clave_acceso for c in p.buscar("compras", *NOV)]
+    assert len(claves) == 2 and len(persona.avisos) == 2 and "otra vez" in persona.avisos[1]
+
+
+@sin_navegador
+def test_si_la_persona_cierra_la_ventana_se_explica_sin_error_tecnico():
+    with SimuladorSRI(documentos_demo(RUC, cantidad=2), captcha_rechazado=True) as sim:
+        p, _ = _portal(selectores._simulado(sim.url), lambda page: page.close())
+        with pytest.raises(VentanaCerrada, match="ventana del navegador"):
+            with p:
+                p.iniciar_sesion("demo", "demo")
+                list(p.buscar("compras", *NOV))
+
+
+@sin_navegador
+def test_mes_vacio_en_modo_asistido_deja_confirmar_y_avisa_antes_de_cerrar():
+    with SimuladorSRI(documentos_demo(RUC, cantidad=2)) as sim:
+        p, persona = _portal(selectores._simulado(sim.url), lambda page: None, espera=1)
+        mostrados = []
+        p._mostrar = mostrados.append
+        p.aviso_final_s = 0.1
+        with p:
+            p.iniciar_sesion("demo", "demo")
+            claves = list(p.buscar("compras", date(2026, 2, 1), date(2026, 2, 28)))
+    assert claves == [] and "no muestra comprobantes" in persona.avisos[0]
+    assert mostrados and mostrados[-1].startswith("Listo: 0 comprobante")
 
 
 @sin_navegador

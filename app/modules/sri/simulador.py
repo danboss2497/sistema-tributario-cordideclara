@@ -33,7 +33,7 @@ class SimuladorSRI:
     def __init__(self, documentos: list[DocSimulado], *, usuarios: dict[str, str] | None = None, por_pagina: int = 10,
                  captcha_login: bool = False, captcha_busqueda: bool = False, expirar_sesion_en_busqueda: int | None = None,
                  fallos_503: int = 0, portal_cambiado: bool = False, demora_s: float = 0.0, host: str = "127.0.0.1",
-                 puerto: int = 0, captcha_rechazado: bool = False):
+                 puerto: int = 0, captcha_rechazado: bool = False, rechazo_con_vacio: bool = False):
         self.documentos = documentos
         self.usuarios = usuarios if usuarios is not None else {"demo": "demo"}
         self.por_pagina = por_pagina
@@ -44,6 +44,7 @@ class SimuladorSRI:
         self.portal_cambiado = portal_cambiado                          # el botón «Buscar» cambia de identificador
         self.demora_s = demora_s
         self.captcha_rechazado = captcha_rechazado                      # el reCAPTCHA invisible rechaza la consulta
+        self.rechazo_con_vacio = rechazo_con_vacio                      # como el SRI real: rechazo + tabla vacía
         self.sesiones: set[str] = set()
         self.logins = self.busquedas = self.descargas = self.logins_fallidos = 0
         self._lock = threading.Lock()
@@ -213,6 +214,8 @@ class SimuladorSRI:
         cuerpo = selectores
         if q.get("buscar") and self.captcha_rechazado:
             cuerpo += "<p id='captcha-rechazado'>Captcha incorrecta</p>"
+            if self.rechazo_con_vacio:
+                cuerpo += "<p id='sin-resultados'>No existen datos para la consulta.</p>"
         elif q.get("buscar") and not self.captcha_busqueda:
             docs = self._filtrar(q)
             if not docs:

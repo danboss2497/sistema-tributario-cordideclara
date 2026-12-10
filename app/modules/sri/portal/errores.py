@@ -43,3 +43,9 @@ class CambioPortal(ErrorPortal):
 class NavegadorNoDisponible(ErrorPortal):
     codigo = "navegador"
     requiere_intervencion = True
+
+
+class VentanaCerrada(ErrorPortal):
+    """La persona (o el sistema) cerró la ventana del navegador asistido antes de terminar."""
+    codigo = "ventana_cerrada"
+    requiere_intervencion = True

@@ -16,11 +16,20 @@ from urllib.parse import urlsplit
 from app.modules.sri import clave_acceso as ca
 from app.modules.sri.portal.base import ComprobanteRemoto
 from app.modules.sri.portal.errores import (CambioPortal, CaptchaRequerido, CredencialesInvalidas,
-                                            NavegadorNoDisponible, PortalNoDisponible, SesionExpirada)
+                                            NavegadorNoDisponible, PortalNoDisponible, SesionExpirada,
+                                            VentanaCerrada)
 from app.modules.sri.portal.selectores import MESES, Selectores
 
 _CLAVE = re.compile(r"\d{49}")
 _FECHA = re.compile(r"(\d{2})/(\d{2})/(\d{4})")
+_VISTO = "data-cordideclara-visto"       # marca de los avisos que ya estaban antes de pulsar «Consultar»
+RECHAZO = ("El portal del SRI respondió «Captcha incorrecta». Pulse usted «Consultar» en esta ventana (no la cierre); "
+           "el sistema continúa solo.")
+
+
+def _ventana_cerrada(exc: BaseException) -> bool:
+    """La ventana, la pestaña o el navegador se cerraron mientras el sistema la usaba (TargetClosedError)."""
+    return type(exc).__name__ == "TargetClosedError" or "has been closed" in str(exc)
 
 
 def meses_entre(desde: date, hasta: date) -> Iterator[tuple[int, int]]:
@@ -46,6 +55,8 @@ class PortalPlaywright:
         self.estructura_dir = estructura_dir
         self._pw = self._browser = self._ctx = self.page = None
         self._error_http: int | None = None
+        self.encontrados = 0
+        self.aviso_final_s = 0.0       # modo asistido: segundos con el aviso «Listo» antes de cerrar la ventana
 
     # ------------------------------------------------------------ ciclo de vida
     def __enter__(self):
@@ -80,8 +91,19 @@ class PortalPlaywright:
             otro = "msedge" if self.canal == "chrome" else "chrome"
             return self._pw.chromium.launch(headless=self.headless, channel=otro)
 
-    def __exit__(self, *exc):
+    def __exit__(self, tipo, exc, tb):
+        if exc is None and self.asistido and self.aviso_final_s > 0:
+            try:
+                self._mostrar(f"Listo: {self.encontrados} comprobante(s) encontrados. Vuelva a CordiDeclara para ver el "
+                              f"resultado; esta ventana se cerrará en {self.aviso_final_s:g} s.")
+                self.page.wait_for_timeout(int(self.aviso_final_s * 1000))
+            except Exception:
+                pass
+        cerrada = exc is not None and _ventana_cerrada(exc)
         self._cerrar()
+        if cerrada:
+            raise VentanaCerrada("Se cerró la ventana del navegador antes de terminar. Vuelva a pulsar «Sincronizar "
+                                 "ahora» y deje la ventana abierta hasta que diga «Listo».") from None
 
     def _cerrar(self):
         for obj, metodo in ((self._ctx, "close"), (self._browser, "close"), (self._pw, "stop")):
@@ -121,6 +143,53 @@ class PortalPlaywright:
                 raise PortalNoDisponible(f"El portal del SRI respondió con error {codigo}.")
             if time.monotonic() >= limite:
                 return None
+            self.page.wait_for_timeout(150)        # si la ventana se cerró, lanza TargetClosedError (ver __exit__)
+
+    # ------------------------------------------------------------ respuesta de una consulta
+    def _marcar_vistos(self) -> None:
+        """Marca los avisos que ya están en pantalla: después de pulsar «Consultar» solo cuentan los nuevos.
+        (El SRI deja visible el aviso anterior mientras procesa la consulta siguiente.)"""
+        from playwright.sync_api import Error as PWError
+        for selector in (self.sel.res_vacio, self.sel.captcha_rechazado):
+            try:
+                self.page.locator(selector).evaluate_all(f"els => els.forEach(e => e.setAttribute('{_VISTO}', ''))")
+            except PWError:
+                if self.page.is_closed():
+                    raise
+
+    def _aparece(self, selector: str) -> bool:
+        """¿Hay un elemento visible de `selector` que no estaba antes de la última marca?"""
+        from playwright.sync_api import Error as PWError
+        try:
+            return self.page.locator(selector).evaluate_all(
+                f"els => els.some(e => !e.hasAttribute('{_VISTO}') && e.getClientRects().length > 0"
+                " && getComputedStyle(e).visibility !== 'hidden')")
+        except PWError:
+            if self.page.is_closed():
+                raise
+            return False
+
+    def _esperar_resultado(self, segundos: float) -> str | None:
+        """Tras pulsar «Consultar»: «filas», «rechazado», «captcha», «vacio» o None (tiempo agotado).
+
+        El rechazo se revisa ANTES que la tabla vacía: el SRI puede mostrar «Captcha incorrecta» y a la vez la tabla
+        sin datos, y eso no significa que el mes no tenga comprobantes."""
+        s = self.sel
+        limite = time.monotonic() + max(0.0, segundos)
+        while True:
+            if self._visible(s.res_filas):
+                return "filas"
+            if self._aparece(s.captcha_rechazado):
+                return "rechazado"
+            if self._visible(s.captcha):
+                return "captcha"
+            if self._aparece(s.res_vacio):
+                return "vacio"
+            if self._error_http is not None:
+                codigo, self._error_http = self._error_http, None
+                raise PortalNoDisponible(f"El portal del SRI respondió con error {codigo}.")
+            if time.monotonic() >= limite:
+                return None
             self.page.wait_for_timeout(150)
 
     def _diagnostico(self, motivo: str) -> None:
@@ -153,6 +222,10 @@ class PortalPlaywright:
         """Dice en la ventana del navegador y en la bitácora qué tiene que hacer la persona."""
         if self.avisar:
             self.avisar(texto)
+        self._mostrar(texto)
+
+    def _mostrar(self, texto: str) -> None:
+        """Franja amarilla fija al pie de la ventana del navegador (no toca la página del SRI)."""
         try:
             self.page.evaluate(
                 "t => { let d = document.getElementById('aviso-sistema'); if (!d) { d = document.createElement('div');"
@@ -328,6 +401,7 @@ class PortalPlaywright:
             self._resolver_captcha("al consultar")
         self._requerir(s.consulta_buscar, "consulta_buscar")
         self._error_http = None
+        self._marcar_vistos()
         self.page.click(s.consulta_buscar)
 
     def _consultar(self, tipo: str, anio: int, mes: int) -> None:
@@ -343,35 +417,66 @@ class PortalPlaywright:
             self._consulta_a_mano(f"Elija usted {MESES[mes - 1]} {anio}, todos los días, tipo «{s.etiquetas_tipo[tipo]}» "
                                   "y pulse «Consultar».")
             return
-        r = self._esperar({"filas": s.res_filas, "vacio": s.res_vacio, "captcha": s.captcha,
-                           "rechazado": s.captcha_rechazado}, self.timeout_ms / 1000)
-        if r == "rechazado":
-            r = self._consulta_a_mano("El portal no aceptó la consulta automática: pulse usted «Consultar».")
+        r = self._esperar_resultado(self.timeout_ms / 1000)
         if r == "captcha":
             self._resolver_captcha("al consultar")
-            r = self._esperar({"filas": s.res_filas, "vacio": s.res_vacio}, self.timeout_ms / 1000)
+            r = self._esperar_resultado(self.timeout_ms / 1000)
+        if r == "rechazado":
+            self._consulta_a_mano(RECHAZO)
+            return
+        if r == "vacio" and self.asistido:
+            self._confirmar_vacio(anio, mes)
+            return
         if r is None:
             self._revisar_sesion()
             self._diagnostico("cambio_portal")
             self._estructura("resultados")
             if self.asistido:
-                self._consulta_a_mano("No aparecen resultados: pulse usted «Consultar».")
+                self._consulta_a_mano("No aparecen resultados: pulse usted «Consultar» en esta ventana (no la cierre).")
                 return
             raise CambioPortal("La consulta no mostró resultados ni el aviso de «sin datos». "
                                "Ajuste «res_filas» o «res_vacio».")
 
     def _consulta_a_mano(self, texto: str) -> str:
-        """Con navegador visible, la persona pulsa «Consultar» y el sistema sigue con los resultados."""
+        """Con navegador visible, la persona pulsa «Consultar» y el sistema sigue con los resultados.
+
+        Si el portal vuelve a responder «Captcha incorrecta», se le pide otra vez sin cerrar la ventana, hasta que se
+        agote la espera. El sistema nunca resuelve ni elude la verificación."""
         self._diagnostico("captcha")
         if self.espera_manual_s > 0 and not self.headless or self.asistido:
-            self._pedir(texto)
-            r = self._esperar({"filas": self.sel.res_filas, "vacio": self.sel.res_vacio}, self.espera_manual_s)
-            if r is not None:
-                return r
+            limite = time.monotonic() + self.espera_manual_s
+            rechazos = 0
+            while time.monotonic() < limite:
+                self._marcar_vistos()
+                self._pedir(texto)
+                r = self._esperar_resultado(limite - time.monotonic())
+                if r in ("filas", "vacio"):
+                    return r
+                if r == "captcha":
+                    self._resolver_captcha("al consultar")
+                    texto = "Gracias. Ahora pulse usted «Consultar» en esta ventana (no la cierre)."
+                elif r == "rechazado":
+                    rechazos += 1
+                    texto = (f"El portal volvió a responder «Captcha incorrecta» ({rechazos + 1} veces). Espere unos "
+                             "segundos, pulse «Consultar» otra vez y no cierre esta ventana; el sistema continúa solo.")
+                else:
+                    break
             self._estructura("resultados")
         raise CaptchaRequerido("El portal del SRI no aceptó la consulta (verificación/captcha) y no aparecieron "
                                "resultados. Puede usar «Descargar por claves de acceso»: baje el reporte desde su "
                                "navegador y súbalo.")
+
+    def _confirmar_vacio(self, anio: int, mes: int) -> None:
+        """Modo asistido: antes de dar un mes por vacío, la persona puede repetir la consulta (por si el portal
+        respondió vacío sin decirlo). Si no hace nada, se sigue solo."""
+        espera = min(10.0, self.espera_manual_s)
+        if espera <= 0:
+            return
+        self._marcar_vistos()
+        self._pedir(f"El portal no muestra comprobantes de {MESES[mes - 1].lower()} {anio}. Si esperaba alguno, pulse "
+                    f"usted «Consultar» otra vez; si no, en {espera:g} s el sistema continúa solo.")
+        if self._esperar_resultado(espera) == "rechazado":
+            self._consulta_a_mano(RECHAZO)
 
     def _texto_clave(self, fila) -> str:
         return " ".join(fila.locator(self.sel.res_clave).all_inner_texts())
@@ -401,6 +506,7 @@ class PortalPlaywright:
                         fecha = date(int(f.group(3)), int(f.group(2)), int(f.group(1)))
                 if fecha is not None and not (desde <= fecha <= hasta):
                     continue
+                self.encontrados += 1
                 yield ComprobanteRemoto(m.group(0), fecha, self._descargador(fila, m.group(0), s.res_xml, obligatorio=True),
                                         self._descargador(fila, m.group(0), s.res_pdf, obligatorio=False))
             siguiente = page.locator(s.res_siguiente)
