@@ -1,6 +1,6 @@
 """Un reporte es una lista de secciones (tablas). La pantalla y las tres exportaciones leen lo mismo."""
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, datetime
 
 MESES = ("Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre",
          "Noviembre", "Diciembre")
@@ -43,3 +43,4 @@ class Reporte:
     subtitulo: str                                        # filtros aplicados
     secciones: list[Seccion] = field(default_factory=list)
     notas: list[str] = field(default_factory=list)
+    generado: datetime | None = None                      # lo fija la ruta con el reloj inyectado

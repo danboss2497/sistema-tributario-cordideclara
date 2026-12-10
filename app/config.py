@@ -51,8 +51,16 @@ def clave_de_sesion(valor: str) -> str:
     return secrets.token_urlsafe(48)
 
 
+# Entornos: cambian valores por defecto y lo que se exige al arrancar, nunca la lógica del negocio.
+#   desarrollo (por defecto) · pruebas (pytest: IA, SRI y OCR simulados, trabajos inmediatos) ·
+#   demo (base de demostración local) · produccion (exige claves reales y cookies seguras: ver `problemas_de_produccion`)
+ENTORNOS = ("desarrollo", "pruebas", "demo", "produccion")
+
+
 class Settings:
     APP_NAME = "CordiDeclara"
+    APP_ENV = _opcion("APP_ENV", ENTORNOS)
+    SECRET_KEY_DEFINIDA = os.getenv("SECRET_KEY", "").strip() not in CLAVES_PUBLICAS
     SECRET_KEY = clave_de_sesion(os.getenv("SECRET_KEY", ""))
     DATABASE_URL = os.getenv("DATABASE_URL", f"sqlite:///{BASE_DIR / 'data' / 'app.db'}")
     SESSION_MAX_AGE = int(os.getenv("SESSION_MAX_AGE_MINUTES", "30")) * 60  # cierre por inactividad
@@ -137,6 +145,24 @@ class Settings:
     OCR_LADO_MAXIMO = max(512, min(2048, int(os.getenv("OCR_LADO_MAXIMO", "1600"))))  # píxeles que se envían
     OCR_MAX_SALIDA_TOKENS = max(200, int(os.getenv("OCR_MAX_SALIDA_TOKENS", "2000")))
     OCR_TRABAJOS = os.getenv("OCR_TRABAJOS", "hilo")                               # hilo | inmediato (pruebas)
+
+
+    @property
+    def es_produccion(self) -> bool:
+        return self.APP_ENV == "produccion"
+
+    def problemas_de_produccion(self) -> list[str]:
+        """Lo que impide arrancar con APP_ENV=produccion (en los demás entornos solo se avisa en el registro)."""
+        problemas = []
+        if not self.SECRET_KEY_DEFINIDA:
+            problemas.append("Falta una SECRET_KEY propia (larga y aleatoria).")
+        if not self.ENCRYPTION_KEY.strip():
+            problemas.append("Falta ENCRYPTION_KEY: sin ella no se pueden cifrar credenciales ni archivos.")
+        if not self.COOKIE_SECURE:
+            problemas.append("COOKIE_SECURE debe ser true (la aplicación se publica con HTTPS).")
+        if self.SRI_PORTAL != "real":
+            problemas.append("SRI_PORTAL debe ser «real» en producción.")
+        return problemas
 
 
 settings = Settings()

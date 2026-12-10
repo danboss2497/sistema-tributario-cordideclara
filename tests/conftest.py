@@ -5,6 +5,7 @@ from cryptography.fernet import Fernet
 
 # Base de datos, archivos y respaldos temporales, definidos ANTES de importar la aplicación.
 _tmp = tempfile.mkdtemp()
+os.environ["APP_ENV"] = "pruebas"
 os.environ["DATABASE_URL"] = f"sqlite:///{_tmp}/prueba.db"
 os.environ["SECRET_KEY"] = "clave-de-pruebas"
 os.environ["MAX_FAILED_ATTEMPTS"] = "3"

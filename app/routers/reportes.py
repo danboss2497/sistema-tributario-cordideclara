@@ -6,6 +6,7 @@ from fastapi.responses import Response
 from sqlalchemy.orm import Session
 
 from app.database import get_db
+from app.dependencias import Exportador, Reloj, exportador, reloj
 from app.menu import contexto
 from app.models.documento import ORIGENES
 from app.models.usuario import Usuario
@@ -55,12 +56,15 @@ def pantalla(request: Request, tipo: str = "gastos", contribuyente: str = "", an
 @router.get("/exportar/{formato}")
 def descargar(formato: str, request: Request, tipo: str = "gastos", contribuyente: str = "", anio: str = "",
               mes: str = "", origen: str = "", usuario: Usuario = Depends(usuario_actual),
-              db: Session = Depends(get_db)):
+              db: Session = Depends(get_db), exportar_a: Exportador = Depends(exportador),
+              hora: Reloj = Depends(reloj)):
     """RF-REP-05. El nombre del archivo se arma solo con valores ya validados."""
     if formato not in exportar.FORMATOS:
         raise HTTPException(status_code=404, detail="Formato no disponible (use xlsx, csv o pdf).")
     tipo, f = _preparar(db, usuario, tipo, contribuyente, anio, mes, origen)
-    contenido = exportar.exportar(consultas.generar(db, usuario, tipo, f), formato)
+    reporte = consultas.generar(db, usuario, tipo, f)
+    reporte.generado = hora.ahora()
+    contenido = exportar_a(reporte, formato)
     periodo = "todos" if f.anio is None else f"{f.anio}-{f.mes:02d}" if f.mes else str(f.anio)
     auditoria.registrar(db, request, usuario, "reporte.exportar", "reporte", f.contribuyente_id,
                         f"{consultas.TIPOS_REPORTE[tipo]} · {periodo} · {formato}")

@@ -88,7 +88,8 @@ def a_xlsx(r: Reporte) -> bytes:
         for i, (texto, estilo) in enumerate(((r.titulo, "titulo"), (r.subtitulo, "subtitulo"), (s.titulo, "seccion")), 1):
             _celda(hoja, i, 1, texto).font = e[estilo]
         hoja.row_dimensions[1].height = 24
-        _celda(hoja, 4, 1, f"{marca.NOMBRE} · {marca.LEMA}").font = e["marca"]
+        generado = f" · Generado el {r.generado:%d/%m/%Y %H:%M}" if r.generado else ""
+        _celda(hoja, 4, 1, f"{marca.NOMBRE} · {marca.LEMA}{generado}").font = e["marca"]
         ultima_col = get_column_letter(len(s.columnas))
         for j, (nombre, tipo) in enumerate(s.columnas, 1):
             c = _celda(hoja, 5, j, nombre)
@@ -180,7 +181,7 @@ def a_pdf(r: Reporte) -> bytes:
 
     secciones = [pdf.SeccionPDF(s.titulo, s.columnas, [texto(s, f) for f in s.filas],
                                 texto(s, s.total) if s.total else None, s.vacio) for s in r.secciones]
-    return pdf.generar(r.titulo, r.subtitulo, secciones, r.notas)
+    return pdf.generar(r.titulo, r.subtitulo, secciones, r.notas, r.generado)
 
 
 EXPORTADORES = {"xlsx": a_xlsx, "csv": a_csv, "pdf": a_pdf}

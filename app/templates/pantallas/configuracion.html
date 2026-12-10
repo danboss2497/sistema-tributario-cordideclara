@@ -37,7 +37,7 @@
   </div>
   <div class="card card-body">
     <h2>Parámetros tributarios</h2>
-    <label>Porcentaje de IVA predeterminado</label><input value="{{ iva.porcentaje if iva else '—' }}%" disabled>
+    <label for="iva-defecto">Porcentaje de IVA predeterminado</label><input id="iva-defecto" value="{{ iva.porcentaje if iva else '—' }}%" disabled>
     <p class="muted">Los porcentajes de IVA y los valores de referencia anuales se editan en <a href="/configuracion/parametros">Parámetros</a>.</p>
   </div>
   <div class="card card-body">

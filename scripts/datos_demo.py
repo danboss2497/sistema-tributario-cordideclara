@@ -4,6 +4,7 @@ Sirve para capturas, para mostrar el sistema en clase y para las pruebas de inte
 `data/demo.db` y su propia carpeta de archivos; no toca `data/app.db`, no llama a OpenAI ni al SRI.
 
     .\\.venv\\Scripts\\python.exe -m scripts.datos_demo          (crea o rehace la base de demostración)
+    .\\.venv\\Scripts\\python.exe -m scripts.datos_demo CARPETA  (en otra carpeta; la usan las pruebas de interfaz)
     .\\.venv\\Scripts\\python.exe -m scripts.servidor_demo       (la abre en http://127.0.0.1:8010)
 
 Usuarios (contraseña «Demo2026»): admin@cordideclara.demo, contador@cordideclara.demo, titular@cordideclara.demo.
@@ -51,8 +52,8 @@ def _csrf(c, ruta: str = "/panel") -> str:
     return re.search(r'name="csrf" value="([^"]+)"', c.get(ruta).text).group(1)
 
 
-def crear() -> None:
-    carpeta = preparar_entorno()
+def crear(carpeta: Path | None = None) -> None:
+    carpeta = preparar_entorno(carpeta)
     for nombre in ("demo.db", "demo.db-wal", "demo.db-shm"):
         (carpeta / nombre).unlink(missing_ok=True)
     shutil.rmtree(carpeta / "demo_archivos", ignore_errors=True)
@@ -117,4 +118,4 @@ def crear() -> None:
 
 
 if __name__ == "__main__":
-    sys.exit(crear())
+    sys.exit(crear(Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else None))

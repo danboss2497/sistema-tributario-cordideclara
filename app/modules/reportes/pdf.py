@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import io
 from dataclasses import dataclass
+from datetime import datetime
 from functools import lru_cache
 from xml.sax.saxutils import escape
 
@@ -106,6 +107,7 @@ def _isotipo(c: rl_canvas.Canvas, x: float, y: float, lado: float) -> None:
 class _Marco:
     titulo: str
     subtitulo: str
+    generado: datetime | None = None
 
 
 class _Lienzo(rl_canvas.Canvas):
@@ -163,7 +165,12 @@ class _Lienzo(rl_canvas.Canvas):
         self.drawString(MARGEN, MARGEN - 7 * mm, f"{marca.NOMBRE} · {marca.ORIGEN.split(' · ')[0]} · "
                                                   "Clasifica y organiza; no sustituye la declaración oficial ante el SRI.")
         self.setFont("Plex-SemiBold", 7.5)
-        self.drawRightString(ANCHO - MARGEN, MARGEN - 7 * mm, f"Página {self._pageNumber} de {total}")
+        pagina = f"Página {self._pageNumber} de {total}"
+        self.drawRightString(ANCHO - MARGEN, MARGEN - 7 * mm, pagina)
+        if self.marco.generado:
+            self.setFont("Plex", 7)
+            self.drawRightString(ANCHO - MARGEN - pdfmetrics.stringWidth(pagina, "Plex-SemiBold", 7.5) - 4 * mm,
+                                 MARGEN - 7 * mm, f"Generado el {self.marco.generado:%d/%m/%Y %H:%M}")
         self.restoreState()
 
 
@@ -241,7 +248,8 @@ class SeccionPDF:
     vacio: str
 
 
-def generar(titulo: str, subtitulo: str, secciones: list[SeccionPDF], notas: list[str]) -> bytes:
+def generar(titulo: str, subtitulo: str, secciones: list[SeccionPDF], notas: list[str],
+            generado: datetime | None = None) -> bytes:
     _registrar_fuentes()
     estilos = _estilos()
     salida = io.BytesIO()
@@ -264,7 +272,7 @@ def generar(titulo: str, subtitulo: str, secciones: list[SeccionPDF], notas: lis
         historia += [encabezado, _tabla(s.columnas, s.filas, s.total, estilos)]
 
     class Lienzo(_Lienzo):
-        marco = _Marco(titulo, subtitulo)
+        marco = _Marco(titulo, subtitulo, generado)
 
     doc.build(historia, canvasmaker=Lienzo)
     return salida.getvalue()
