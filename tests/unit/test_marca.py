@@ -66,3 +66,23 @@ def test_los_recursos_de_marca_y_librerias_son_locales():
     plantillas = "".join(p.read_text(encoding="utf-8") for p in (BASE_DIR / "app" / "templates").rglob("*.html"))
     # Los enlaces normales (p. ej. al portal del SRI) sí pueden ser externos; los recursos que se cargan, no.
     assert not re.search(r"""src=["']https?://|<link[^>]+href=["']https?://""", plantillas), "nada de CDN"
+
+
+def test_los_logos_con_imagen_existen_en_svg_y_png():
+    from PIL import Image
+    carpeta = BASE_DIR / "app" / "static" / "marca"
+    for nombre in ("simbolo.svg", "isotipo.svg", "logotipo.svg", "logotipo-claro.svg"):
+        svg = (carpeta / nombre).read_text(encoding="utf-8")
+        assert "<text" not in svg, f"{nombre}: el nombre debe ir en trazos para verse igual sin la fuente"
+        assert marca.MAIZ.hex in svg and "<script" not in svg
+    for nombre, ancho in (("isotipo-512.png", 512), ("logotipo.png", 1200), ("logotipo-320.png", 320)):
+        with Image.open(carpeta / "png" / nombre) as imagen:
+            assert imagen.width == ancho and imagen.mode == "RGBA"
+
+
+def test_el_acceso_muestra_el_logo_y_el_diagrama_de_modulos():
+    plantilla = (BASE_DIR / "app" / "templates" / "auth" / "base_auth.html").read_text(encoding="utf-8")
+    assert 'src="/static/marca/logotipo.svg"' in plantilla and "Uso exclusivo del personal autorizado" in plantilla
+    assert plantilla.count('class="eco-nodo') == 8 and plantilla.count('class="eco-linea"') == 8
+    assert "Confiable" not in plantilla and "GaranCore" not in plantilla
+    assert "prefers-reduced-motion:reduce){.eco-punto{display:none}}" in CSS.replace(" ", "")

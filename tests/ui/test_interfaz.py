@@ -48,6 +48,27 @@ def test_el_acceso_se_ve_bien_en_movil_y_escritorio(navegador, url_demo):
         ctx.close()
 
 
+def test_el_diagrama_del_acceso_se_anima_y_se_oculta_en_el_celular(navegador, url_demo):
+    ctx = navegador.new_context(viewport={"width": 1280, "height": 900})
+    pagina = ctx.new_page()
+    pagina.goto(url_demo + "/login")
+    assert pagina.locator(".chip-logo img").evaluate("i => i.complete && i.naturalWidth > 0")
+    assert pagina.locator(".eco-lienzo").is_visible() and pagina.locator(".eco-nodo").count() == 8
+    assert pagina.locator(".eco-linea").first.evaluate("l => getComputedStyle(l).animationName") == "eco-fluir"
+    ctx.close()
+    ctx = navegador.new_context(viewport={"width": 1280, "height": 900}, reduced_motion="reduce")
+    pagina = ctx.new_page()
+    pagina.goto(url_demo + "/login")
+    assert pagina.locator(".eco-linea").first.evaluate("l => getComputedStyle(l).animationName") == "none"
+    assert not pagina.locator(".eco-punto").first.is_visible()
+    ctx.close()
+    ctx = navegador.new_context(viewport={"width": 360, "height": 800})
+    pagina = ctx.new_page()
+    pagina.goto(url_demo + "/login")
+    assert not pagina.locator(".ecosistema").is_visible() and pagina.locator(".chip-logo").is_visible()
+    ctx.close()
+
+
 def test_ctrl_k_abre_el_buscador_y_lleva_a_la_pantalla(entrar, url_demo):
     pagina = entrar()
     pagina.keyboard.press("Control+k")

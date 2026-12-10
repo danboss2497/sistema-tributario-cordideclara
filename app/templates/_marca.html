@@ -1,3 +1,3 @@
-{# Marca CordiDeclara: isotipo (cumbres con sol de Maíz) y nombre. `clara`: sobre fondo Páramo. #}
-{% macro isotipo() %}<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="15" fill="#0b3437"/><path d="M8 54 24 26l8 12 10-18 14 34Z" fill="#fff"/><path d="M24 26l-4.2 7.4 4.2-1.6 3.4 2.4ZM42 20l-4.6 8.3 4.6-1.8 3.8 2.6Z" fill="#cfe3e0"/><circle cx="16" cy="15" r="6" fill="#e3b649"/></svg>{% endmacro %}
+{# Marca CordiDeclara: isotipo (placa blanca con cumbres, sol de Maíz y visto; se genera con scripts/generar_logos.py) y nombre. `clara`: sobre fondo Páramo. #}
+{% macro isotipo() %}<img src="/static/marca/isotipo.svg" alt="" width="64" height="64">{% endmacro %}
 {% macro marca(clara=false, subtitulo=true, enlace="/panel") %}<a class="marca{{ ' clara' if clara }}" href="{{ enlace }}" aria-label="CordiDeclara, ir al inicio">{{ isotipo() }}<span><span class="nombre">Cordi<b>Declara</b></span>{% if subtitulo %}<span class="nombre-sub">Gestión tributaria · SRI</span>{% endif %}</span></a>{% endmacro %}

@@ -1,4 +1,4 @@
-{% from "_marca.html" import marca %}<!doctype html>
+<!doctype html>
 <html lang="es" data-bs-theme="light">
 <head>
 {% include "_cabeza.html" %}
@@ -7,31 +7,48 @@
 <body>
   <div class="acceso">
     <aside class="acceso-marca">
-      {{ marca(clara=true, enlace="/login") }}
-      <div>
-        <div class="acceso-sello">Instituto Universitario Cordillera · Proyecto Integrador</div>
-        <p class="acceso-lema">Sus comprobantes del SRI, <em>listos</em> para declarar.</p>
-        <p>Facturas electrónicas, gastos personales deducibles y reportes de cada contribuyente en un solo lugar.</p>
-        <ul class="acceso-puntos">
-          <li><i class="bi bi-cloud-arrow-down" aria-hidden="true"></i><span>Descarga y lee sus comprobantes electrónicos del SRI</span></li>
-          <li><i class="bi bi-tags" aria-hidden="true"></i><span>Sugiere la categoría de cada gasto y le deja confirmar</span></li>
-          <li><i class="bi bi-file-earmark-bar-graph" aria-hidden="true"></i><span>Reportes listos para exportar a Excel, PDF y CSV</span></li>
-        </ul>
+      <div class="acceso-logo">
+        <a class="chip-logo" href="/login"><img src="/static/marca/logotipo.svg" alt="CordiDeclara, ir al inicio de sesión" width="193" height="40"></a>
+        <span class="acceso-origen">Instituto Universitario Cordillera · Proyecto Integrador</span>
       </div>
-      <figure class="clave">
-        <figcaption>Así se lee una clave de acceso del SRI (ejemplo, 49 dígitos)</figcaption>
-        <ol>
-          <li><b>03112026</b><span>Fecha</span></li>
-          <li><b>01</b><span>Tipo</span></li>
-          <li><b>1790012345001</b><span>RUC del emisor</span></li>
-          <li><b>2</b><span>Ambiente</span></li>
-          <li><b>001002</b><span>Serie</span></li>
-          <li><b>000012345</b><span>Secuencial</span></li>
-          <li><b>12345678</b><span>Código</span></li>
-          <li><b>1</b><span>Emisión</span></li>
-          <li><b>3</b><span>Verificador</span></li>
-        </ol>
+      <div class="acceso-centro">
+        <p class="acceso-lema">Sus comprobantes del SRI, <em>listos</em> para declarar.</p>
+      <figure class="ecosistema">
+        <figcaption class="acceso-sello">Módulos de CordiDeclara</figcaption>
+        <p class="visually-hidden">Módulos: SRI en línea, Facturas escaneadas, Registro manual, Contribuyentes, Clasificación IA, Documentos, Reportes, Seguridad. Todos alimentan un solo registro por comprobante.</p>
+        <div class="eco-lienzo" aria-hidden="true">
+          <svg viewBox="0 0 1000 640" focusable="false">
+          <path id="eco-n1" class="eco-linea" d="M270 80C322 80 308 258 360 258"/>
+          <path id="eco-n2" class="eco-linea" d="M270 240C322 240 308 303 360 303"/>
+          <path id="eco-n3" class="eco-linea" d="M270 400C322 400 308 337 360 337"/>
+          <path id="eco-n4" class="eco-linea" d="M270 560C322 560 308 382 360 382"/>
+          <path id="eco-n5" class="eco-linea" d="M730 80C678 80 692 258 640 258"/>
+          <path id="eco-n6" class="eco-linea" d="M730 240C678 240 692 303 640 303"/>
+          <path id="eco-n7" class="eco-linea" d="M730 400C678 400 692 337 640 337"/>
+          <path id="eco-n8" class="eco-linea" d="M730 560C678 560 692 382 640 382"/>
+          <circle class="eco-punto" r="4.5"><animateMotion dur="2.8s" begin="0s" repeatCount="indefinite"><mpath href="#eco-n1"/></animateMotion></circle>
+          <circle class="eco-punto" r="4.5"><animateMotion dur="2.8s" begin="-1.6s" repeatCount="indefinite"><mpath href="#eco-n2"/></animateMotion></circle>
+          <circle class="eco-punto" r="4.5"><animateMotion dur="2.8s" begin="-0.8s" repeatCount="indefinite"><mpath href="#eco-n3"/></animateMotion></circle>
+          <circle class="eco-punto" r="4.5"><animateMotion dur="2.8s" begin="-2.2s" repeatCount="indefinite"><mpath href="#eco-n4"/></animateMotion></circle>
+          <circle class="eco-punto" r="4.5"><animateMotion dur="2.8s" begin="-1.1s" repeatCount="indefinite"><mpath href="#eco-n5"/></animateMotion></circle>
+          <circle class="eco-punto" r="4.5"><animateMotion dur="2.8s" begin="-0.3s" repeatCount="indefinite"><mpath href="#eco-n6"/></animateMotion></circle>
+          <circle class="eco-punto" r="4.5"><animateMotion dur="2.8s" begin="-1.9s" repeatCount="indefinite"><mpath href="#eco-n7"/></animateMotion></circle>
+          <circle class="eco-punto" r="4.5"><animateMotion dur="2.8s" begin="-0.6s" repeatCount="indefinite"><mpath href="#eco-n8"/></animateMotion></circle>
+          </svg>
+          <div class="eco-nodo n1"><i class="bi bi-cloud-arrow-down"></i><span>SRI en línea</span></div>
+          <div class="eco-nodo n2"><i class="bi bi-upc-scan"></i><span>Facturas escaneadas</span></div>
+          <div class="eco-nodo n3"><i class="bi bi-pencil-square"></i><span>Registro manual</span></div>
+          <div class="eco-nodo n4"><i class="bi bi-people"></i><span>Contribuyentes</span></div>
+          <div class="eco-nodo n5"><i class="bi bi-stars"></i><span>Clasificación IA</span></div>
+          <div class="eco-nodo n6"><i class="bi bi-file-earmark-text"></i><span>Documentos</span></div>
+          <div class="eco-nodo n7"><i class="bi bi-bar-chart-line"></i><span>Reportes</span></div>
+          <div class="eco-nodo n8"><i class="bi bi-shield-lock"></i><span>Seguridad</span></div>
+          <div class="eco-nucleo"><img src="/static/marca/isotipo.svg" alt="" width="52" height="52"><b>CordiDeclara</b><small>Un registro por comprobante, listo para declarar</small></div>
+        </div>
+        <p class="eco-pie">Todo lo que entra alimenta a <b>CordiDeclara</b>.</p>
       </figure>
+      </div>
+      <p class="acceso-aviso">Uso exclusivo del personal autorizado.</p>
     </aside>
     <main class="acceso-form position-relative" id="principal">
       <button type="button" class="boton-icono tema-flotante" data-cambiar-tema aria-label="Cambiar entre modo claro y oscuro"><i class="bi bi-moon-stars" aria-hidden="true"></i></button>

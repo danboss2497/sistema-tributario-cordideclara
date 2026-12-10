@@ -1,6 +1,6 @@
 """PDF de los reportes con la identidad de CordiDeclara (ReportLab, A4 horizontal).
 
-- Encabezado Páramo con el isotipo dibujado en vectores (no depende de imágenes) y el título del reporte.
+- Encabezado Páramo con el isotipo de la marca (PNG de app/static/marca/png) y el título del reporte.
 - Tipografías IBM Plex Sans / Mono y Sora incrustadas (licencia OFL, en app/recursos/fuentes_pdf): cubren tildes y ñ,
   y el texto se puede copiar y buscar.
 - Cifras clave grandes antes de la primera tabla con totales; tablas con encabezado repetido en cada página, filas
@@ -81,26 +81,13 @@ def _p(texto: str, estilo: ParagraphStyle) -> Paragraph:
 
 
 # ------------------------------------------------------------------ marca en cada página
+ISOTIPO_PNG = BASE_DIR / "app" / "static" / "marca" / "png" / "isotipo-512.png"
+
+
 def _isotipo(c: rl_canvas.Canvas, x: float, y: float, lado: float) -> None:
-    """El isotipo de app/static/marca/isotipo.svg (lienzo 64×64) dibujado con vectores; (x, y) es la esquina inferior."""
-    e = lado / 64
-
-    def punto(px: float, py: float) -> tuple[float, float]:
-        return x + px * e, y + (64 - py) * e
-
-    c.setFillColor(colors.white)
-    c.setFillAlpha(0.10)
-    c.roundRect(x, y, lado, lado, 12 * e, stroke=0, fill=1)
-    c.setFillAlpha(1)
-    camino = c.beginPath()
-    camino.moveTo(*punto(8, 54))
-    for px, py in ((24, 26), (32, 38), (42, 20), (56, 54)):
-        camino.lineTo(*punto(px, py))
-    camino.close()
-    c.setFillColor(colors.white)
-    c.drawPath(camino, stroke=0, fill=1)
-    c.setFillColor(C["maiz"])
-    c.circle(*punto(16, 15), 6 * e, stroke=0, fill=1)
+    """El isotipo oficial (placa blanca con cumbres, sol y visto; lo genera scripts/generar_logos.py).
+    (x, y) es la esquina inferior izquierda. ReportLab lo incrusta una sola vez aunque se repita en cada página."""
+    c.drawImage(str(ISOTIPO_PNG), x, y, lado, lado, mask="auto")
 
 
 @dataclass

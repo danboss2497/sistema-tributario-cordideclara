@@ -76,6 +76,7 @@ def test_el_excel_conserva_la_estructura_y_aplica_la_marca():
     assert hoja.freeze_panes == "A6" and hoja.auto_filter.ref == "A5:D8"
     assert hoja["A9"].value == "Total" and hoja["A9"].font.bold
     assert hoja.page_setup.orientation == "landscape" and libro.properties.creator == marca.NOMBRE
+    assert len(hoja._images) == 1                                    # logotipo arriba a la derecha
 
 
 def test_el_excel_alterna_el_color_de_las_filas():

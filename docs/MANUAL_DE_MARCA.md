@@ -19,22 +19,46 @@ No se usa el logo oficial del instituto: solo su nombre, como origen del proyect
 
 ## 2. Logo
 
-| Archivo | Uso |
-|---|---|
-| `app/static/marca/isotipo.svg` | Solo el símbolo: tres cumbres con un sol. Menú, favicon, encabezado del PDF |
-| `app/static/marca/logotipo.svg` | Símbolo + nombre. Pantalla de acceso y documentos |
-| `app/static/marca/cumbres.svg` | Trazo de cumbres decorativo para el panel del acceso |
-| `app/static/marca/favicon.svg` | Icono de la pestaña del navegador |
+El logo es una **imagen** con tres elementos: dos cumbres con nieve (la cordillera y el instituto), un sol de Maíz con
+su anillo (la claridad de tener todo ordenado) y un **visto** de Maíz sobre la cumbre principal (la declaración lista).
+Las cumbres van con degradado de Laguna a Páramo; la lejana, más clara, da profundidad.
 
-**Idea:** las cumbres son la cordillera (el instituto, y también los datos que se ordenan de menor a mayor); el sol
-en Maíz es la claridad que se gana al tener todo clasificado.
+Todas las piezas salen de un solo script, así nunca quedan versiones distintas:
+
+```powershell
+.\.venv\Scripts\python.exe -m scripts.generar_logos
+```
+
+| Archivo (`app/static/marca/`) | Uso |
+|---|---|
+| `simbolo.svg` / `png/simbolo-512.png` | Solo el dibujo, fondo transparente |
+| `isotipo.svg` / `png/isotipo-512.png`, `png/isotipo-128.png` | Dibujo en placa blanca redondeada: menú, pestaña del navegador (`favicon.svg`), encabezado del PDF, núcleo del diagrama del acceso |
+| `logotipo.svg` / `png/logotipo.png` (1200 px), `png/logotipo-320.png` | Dibujo + nombre para fondos claros: chip blanco del acceso y esquina del Excel |
+| `logotipo-claro.svg` / `png/logotipo-claro.png` | Dibujo + nombre en blanco y Maíz, para fondos Páramo (presentaciones, portadas) |
+| `cumbres.svg` | Trazo decorativo de fondo del panel del acceso (3 % de opacidad) |
+
+El nombre del logotipo está convertido a trazos (Sora Bold), así se ve igual en equipos sin la fuente.
 
 **Reglas**
 
-- Área libre alrededor del logo: como mínimo la altura del sol.
-- Tamaño mínimo: 24 px de alto para el isotipo, 120 px de ancho para el logotipo.
-- Sobre fondos claros: cumbres en Páramo/Laguna. Sobre Páramo: cumbres en blanco y sol en Maíz.
-- No deformar, no rotar, no cambiar los colores, no poner sombras ni contornos, no colocarlo sobre fotos.
+- Sobre Páramo o fotos, el logotipo va dentro de un **chip blanco** (radio 12 px, relleno de 10 × 14 px), como en el acceso;
+  o se usa `logotipo-claro`.
+- Área libre alrededor: como mínimo el diámetro del sol.
+- Tamaño mínimo: 24 px de alto para el isotipo, 140 px de ancho para el logotipo.
+- No deformar, no rotar, no cambiar los colores ni separar el visto de la cumbre; sin sombras ni contornos extra.
+
+## 2b. Pantalla de acceso
+
+Panel Páramo (mitad izquierda) con el logotipo en su chip, el origen del proyecto, el lema y el diagrama
+**«Módulos de CordiDeclara»**: ocho tarjetas propias (SRI en línea, Facturas escaneadas, Registro manual,
+Contribuyentes, Clasificación IA, Documentos, Reportes y Seguridad) unidas por líneas punteadas en Maíz al núcleo
+CordiDeclara. Las líneas fluyen hacia el núcleo, unos puntos claros recorren cada conexión y el núcleo late suavemente.
+Pie: «Uso exclusivo del personal autorizado».
+
+- Solo CSS y SVG (sin JavaScript), compatible con la política de seguridad.
+- Si el equipo pide reducir el movimiento, el diagrama queda quieto y sin puntos.
+- En pantallas angostas (celular o panel de menos de 420 px) el diagrama se oculta y queda el logo y el lema.
+- El diagrama es decorativo para los lectores de pantalla; un texto oculto enumera los módulos.
 
 ## 3. Paleta
 
@@ -164,10 +188,10 @@ Basados en Bootstrap 5.3 con las variables de la marca (`--bs-primary`, `--bs-bo
 
 ## 8. Documentos (PDF y Excel)
 
-- **PDF** (A4 horizontal): franja Páramo con el isotipo, «Cordi» + «Declara» en Maíz y el título a la derecha; línea
+- **PDF** (A4 horizontal): franja Páramo con el isotipo en su placa blanca, «Cordi» + «Declara» en Maíz y el título a la derecha; línea
   Maíz debajo; cifras clave arriba; tablas con encabezado Páramo que se repite en cada página, filas alternas Neblina y
   total en Laguna suave que nunca queda solo; pie con la marca, la fecha de generación y «Página n de N».
-- **Excel:** título en Páramo, encabezado blanco sobre Páramo, filas alternas, total en negrita, filtros, primera
+- **Excel:** logotipo arriba a la derecha (sin tapar el título), título en Páramo, encabezado blanco sobre Páramo, filas alternas, total en negrita, filtros, primera
   fila inmovilizada, impresión horizontal ajustada al ancho y pie «Página &P de &N».
 
 ## 9. Tono de voz

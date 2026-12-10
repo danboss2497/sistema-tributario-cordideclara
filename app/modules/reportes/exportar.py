@@ -8,11 +8,16 @@ import re
 from decimal import Decimal
 
 from openpyxl import Workbook
+from openpyxl.drawing.image import Image as XLImage
+from openpyxl.drawing.spreadsheet_drawing import AnchorMarker, OneCellAnchor
+from openpyxl.drawing.xdr import XDRPositiveSize2D
 from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
+from openpyxl.utils.units import pixels_to_EMU
 
 from app import marca
+from app.config import BASE_DIR
 from app.modules.reportes import pdf
 from app.modules.reportes.modelo import Reporte, Seccion
 from app.templating import dinero, porcentaje
@@ -72,6 +77,32 @@ def _estilos_xlsx() -> dict:
     }
 
 
+LOGO_XLSX = BASE_DIR / "app" / "static" / "marca" / "png" / "logotipo-320.png"
+
+
+def _logo_xlsx(hoja, titulo: str, columnas: int) -> None:
+    """Logotipo arriba a la derecha de la tabla (filas 1 a 3), sin tapar el título; si la tabla es angosta, a su lado."""
+    if not LOGO_XLSX.is_file():
+        return
+    ancho, alto = 150, 32
+    anchos = [round((hoja.column_dimensions[get_column_letter(j)].width or 8.43) * 7 + 5) for j in range(1, columnas + 1)]
+    x = sum(anchos) - ancho - 4
+    if x < len(titulo) * 10 + 16:                       # no cabe sin tapar el título: va después de la última columna
+        columna, desplazamiento = columnas, 8
+    else:
+        columna, acumulado = 0, 0
+        while acumulado + anchos[columna] <= x:
+            acumulado += anchos[columna]
+            columna += 1
+        desplazamiento = x - acumulado
+    imagen = XLImage(str(LOGO_XLSX))
+    imagen.width, imagen.height = ancho, alto
+    imagen.anchor = OneCellAnchor(_from=AnchorMarker(col=columna, colOff=pixels_to_EMU(desplazamiento), row=0,
+                                                     rowOff=pixels_to_EMU(6)),
+                                  ext=XDRPositiveSize2D(pixels_to_EMU(ancho), pixels_to_EMU(alto)))
+    hoja.add_image(imagen)
+
+
 def a_xlsx(r: Reporte) -> bytes:
     """Misma estructura de siempre (A1 título, fila 5 encabezados, datos desde la fila 6) con la identidad de la marca:
     encabezado Páramo, filas alternas, total marcado, filtros, paneles fijos y hoja lista para imprimir."""
@@ -114,6 +145,7 @@ def a_xlsx(r: Reporte) -> bytes:
             hoja.auto_filter.ref = f"A5:{ultima_col}{fin_datos}"
         else:
             _celda(hoja, 6, 1, s.vacio).font = e["subtitulo"]
+        _logo_xlsx(hoja, r.titulo, len(s.columnas))
         hoja.freeze_panes = "A6"
         hoja.page_setup.orientation = "landscape"
         hoja.page_setup.fitToWidth, hoja.page_setup.fitToHeight = 1, 0

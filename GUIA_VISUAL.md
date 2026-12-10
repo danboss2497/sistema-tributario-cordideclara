@@ -9,7 +9,7 @@ funciones (RF/RN). La identidad completa (logo, paleta, círculo cromático, con
 
 | Antes | Ahora |
 |---|---|
-| Sin nombre ni logo propio | Marca **CordiDeclara**: cumbres con un sol, nombre que une Cordillera y Declarar |
+| Sin nombre ni logo propio | Marca **CordiDeclara**: logo con imagen (cumbres, sol y visto), en SVG y PNG |
 | CSS escrito a mano, fuentes del sistema | Bootstrap 5.3 con un tema propio, Sora + IBM Plex Sans + IBM Plex Mono |
 | Confirmaciones del navegador (`confirm`) | SweetAlert2 con los colores de la marca; «Cancelar» con el foco |
 | Gráficos dibujados con barras de CSS | Chart.js: dona por categoría y barras mensuales con promedio, con tabla de valores |
@@ -33,7 +33,9 @@ viajan en bloques `<script type="application/json">`.
 
 ## 3. Pantallas
 
-- **Acceso:** pantalla dividida 50/50; panel Páramo con el logo y una retícula tenue, formulario de 420 px.
+- **Acceso:** pantalla dividida 50/50; panel Páramo con el logotipo en un chip blanco, el lema y un diagrama animado
+  de los ocho módulos que alimentan a CordiDeclara (quieto si el equipo pide menos movimiento, oculto en el celular);
+  formulario de 420 px.
 - **Menú:** lateral fijo en computador; en el celular se abre como panel (offcanvas). Iconos de Bootstrap Icons.
 - **Panel:** cifra principal del gasto, contadores de pendientes (ámbar si requieren atención), gráficos y uso de
   los límites con la etiqueta «Excedido».
