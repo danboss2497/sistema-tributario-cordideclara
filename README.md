@@ -1,4 +1,4 @@
-# Proyecto Integrador Tributario — Fases 1 (usuarios y seguridad), 2 (SRI y documentos), 3 (IA), 4 (registro manual y facturas escaneadas) y 5 (reportes)
+# CordiDeclara — Proyecto Integrador Tributario — Fases 1 (usuarios y seguridad), 2 (SRI y documentos), 3 (IA), 4 (registro manual y facturas escaneadas) y 5 (reportes)
 
 Aplicación web en **FastAPI + SQLAlchemy + Alembic + plantillas Jinja2/CSS**. Fuente de verdad: el documento
 *PROYECTO_INTEGRADOR_TRIBUTARIO* (requerimientos RF-USR, RF-SEG, RF-SRI, RF-DOC, RF-IA, RF-REG, RF-OCR y RF-REP). El diseño visual se describe en `GUIA_VISUAL.md`.
@@ -12,7 +12,44 @@ Aplicación web en **FastAPI + SQLAlchemy + Alembic + plantillas Jinja2/CSS**. F
 > vez (se hace en un archivo JSON, sin tocar el código; ver «Cómo ajustar los selectores»).
 > Lea también **«Riesgos y condiciones de uso del SRI»** antes de usarlo con credenciales reales.
 
-**Diseño visual:** hecho (ver `GUIA_VISUAL.md`).
+**Diseño visual:** rediseño total con la marca **CordiDeclara** (Bootstrap 5, SweetAlert2, Chart.js, todo local). Ver
+`GUIA_VISUAL.md` y el manual de marca `docs/MANUAL_DE_MARCA.md`.
+
+## Rediseño CordiDeclara y arquitectura para pruebas (diciembre 2026)
+
+### Actualizar (Windows + VS Code)
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt -r requirements-dev.txt   # agrega reportlab y pytest-xdist
+.\.venv\Scripts\python.exe -m uvicorn app.main:app
+```
+
+### Ver el sistema con datos de demostración (sin tocar su base real)
+
+```powershell
+.\.venv\Scripts\python.exe -m scripts.datos_demo       # crea data/demo.db con un año de comprobantes de ejemplo
+.\.venv\Scripts\python.exe -m scripts.servidor_demo    # http://127.0.0.1:8010
+```
+Usuarios: `admin@`, `contador@` y `titular@cordideclara.demo`, contraseña `Demo2026` (solo de la demostración).
+
+### Entornos (`APP_ENV` en `.env`)
+
+| Valor | Para qué |
+|---|---|
+| `desarrollo` (por defecto) | Su equipo |
+| `pruebas` | Lo fija pytest: IA, SRI y OCR simulados, sin red |
+| `demo` | La base de demostración |
+| `produccion` | **No arranca** si falta una `SECRET_KEY` propia, la `ENCRYPTION_KEY`, `COOKIE_SECURE=true` o `SRI_PORTAL=real` |
+
+### Arquitectura para pruebas
+
+- `app/main.py` tiene la fábrica `crear_app(config)`; `app = crear_app()` sigue siendo lo que arranca uvicorn.
+- `app/dependencias.py` define los puertos inyectables (`Reloj`, `Exportador`) que las rutas reciben con `Depends`;
+  una prueba los reemplaza con `app.dependency_overrides` (ejemplo en `tests/test_dependencias.py`). La IA, la visión
+  y el SRI ya tenían su punto de simulación (transporte HTTP falso y portal simulado); la tabla está en ese archivo.
+- `app/marca.py` es la única fuente de los colores (CSS, gráficos, PDF y Excel).
+- Pruebas por capas: `tests/unit` (sin base ni servidor), `tests/` (integración con FastAPI y SQLite temporal) y
+  `tests/ui` (navegador real con Playwright contra la base de demostración, fuera por defecto).
 
 ## Correcciones y auditoría de seguridad (diciembre 2026)
 
@@ -623,11 +660,12 @@ luego `alembic upgrade head`. Las migraciones y los modelos usan solo tipos est�
 ## Pruebas automáticas
 
 ```powershell
-.\.venv\Scripts\python.exe -m pytest -v            # las rápidas (unos 6 a 8 min)
+.\.venv\Scripts\python.exe -m pytest -n 6         # las rápidas, en paralelo (unos 4 min)
+.\.venv\Scripts\python.exe -m pytest -m ui         # interfaz en un navegador real (~2 min)
 .\.venv\Scripts\python.exe -m pytest -m lento      # + 520 comprobantes con el navegador real (~3 min más)
 ```
-Por defecto corren **586 pruebas** con una base temporal: no tocan sus datos, ni el portal real, ni OpenAI (cualquier intento de
-conexión fuera de su equipo hace fallar la prueba). Quedan fuera la lenta (`-m lento`) y la de la API real (`-m api_real`). Para
+Por defecto corren **725 pruebas** con una base temporal: no tocan sus datos, ni el portal real, ni OpenAI (cualquier intento de
+conexión fuera de su equipo hace fallar la prueba). Quedan fuera la lenta (`-m lento`), las de interfaz (`-m ui`, 31) y la de la API real (`-m api_real`). Para
 probar solo la Fase 3: `.\.venv\Scripts\python.exe -m pytest tests/test_ia_clasificacion.py tests/test_ia_privacidad.py tests/test_ia_errores_cola.py tests/test_ia_endpoints.py`.
 Qué prueba cada archivo:
 
@@ -666,6 +704,9 @@ Qué prueba cada archivo:
 | `tests/test_sri_parser.py` | RF-SRI-05 y RN-01: clave de 49 dígitos y dígito verificador, factura/nota de crédito/retención (v1 y v2), con y sin sobre, rechazo de XML dañado, de otro tipo, con DTD/«billion laughs», demasiado grande o con clave que no coincide |
 | `tests/test_documentos_importacion.py` | RF-SRI-04/06/10, RN-01/03, RF-DOC, RF-SEG-01/02: cifrado en disco, duplicados, restauración tras borrado lógico, comprobantes ajenos, ZIP, nota de crédito antes/después de su factura, permisos por rol, CSRF, filtros y búsqueda (incluidos intentos de inyección), paginación y **lote de 600 en segundo plano sin bloquear la web** |
 | `tests/test_sri_sincronizacion.py` | RF-SRI-01..03, 07..09 con un portal falso: bitácora, no re-descargar, RIDE opcional, tipos y rangos, filtros inválidos, reintentos con pausas, sesión caída sin recontar, captcha / credenciales / cambio de portal (sin reintentar y con aviso), **credenciales fuera de mensajes y logs**, programación (cálculo, vencimiento, pausa automática, servidor apagado), recuperación tras reinicio, 520 comprobantes |
+| `tests/unit/` | Marca (CSS = `app/marca.py`, contraste WCAG, sin CDN), PDF y Excel con la marca, entornos |
+| `tests/test_dependencias.py` | Inyección de dependencias, fábrica de la app, producción insegura no arranca |
+| `tests/ui/` | Interfaz con Playwright: 360/768/1280 px, consola, etiquetas, Ctrl+K, modo oscuro, gráficos, confirmaciones, roles |
 | `tests/test_sri_playwright.py` | RF-SRI-01..04 y 07 con **Chromium real contra el portal simulado**: login, páginas, descarga XML/PDF, filtros, captcha (y espera manual), 503, sesión que expira, portal cambiado, selector corregido por JSON, credenciales malas, navegador no instalado |
 
 ## Cómo probar cada requerimiento a mano
@@ -719,7 +760,7 @@ Qué prueba cada archivo:
 sistema_tributario/
 ├── alembic/ y alembic.ini     # Migraciones (0001 base, 0002 Fase 1, 0003 Fase 2: documentos y sincronización, 0004 Fase 3: IA, 0005 token verificado, 0006 Fase 4: registro manual, 0007 facturas escaneadas)
 ├── app/
-│   ├── main.py, config.py, database.py, migraciones.py, menu.py, templating.py
+│   ├── main.py (crear_app), config.py (APP_ENV), dependencias.py, marca.py, database.py, migraciones.py, menu.py, templating.py
 │   ├── models/                # usuario, contribuyente (+credencial, consentimiento), parametros, auditoria, documento (+ítems, sincronización, programación, importación de Excel), ia, escaneo (+versiones)
 │   ├── modules/usuarios/      # lógica: contribuyentes, titular, parametros, openai_token, consentimiento
 │   ├── modules/documentos/    # servicio: importar XML (cifrado, duplicados, notas de crédito), listar, buscar, eliminar
@@ -731,10 +772,12 @@ sistema_tributario/
 │   │   └── portal/            # selectores (ajustables), playwright_portal (adaptador), errores, base (contrato)
 │   ├── routers/               # auth, contribuyentes, configuracion, sincronizacion, documentos, ia, registro, escaneadas, reportes, pantallas (panel)
 │   ├── security/              # passwords, csrf, sesion, roles, cifrado, archivos, auditoria
-│   ├── templates/ y static/
+│   ├── templates/ y static/   # static/vendor: Bootstrap, iconos, SweetAlert2, Chart.js · static/marca: logos SVG
+│   ├── recursos/fuentes_pdf/  # fuentes de la marca incrustadas en el PDF
+├── docs/MANUAL_DE_MARCA.md   # logo, paleta, contraste, tipografía, tono
 ├── config/                    # sri_selectores.ejemplo.json (copie a sri_selectores.json para ajustar)
 ├── ejemplos_xml/              # XML y PDF de ejemplo para la carga manual
-├── scripts/                   # respaldo.py, generar_clave.py, portal_simulado.py, generar_ejemplos_xml.py, generar_ejemplos_ocr.py, probar_ocr_real.py
-├── tests/                     # 586 pruebas (+ 1 lenta y 1 opcional con la API real)
+├── scripts/                   # respaldo.py, generar_clave.py, portal_simulado.py, generar_ejemplos_xml.py, generar_ejemplos_ocr.py, probar_ocr_real.py, datos_demo.py, servidor_demo.py, capturas.py
+├── tests/                     # 725 pruebas (unit/, integración, ui/ con 31 de interfaz, + 1 lenta y 1 con la API real)
 └── requirements.txt
 ```
