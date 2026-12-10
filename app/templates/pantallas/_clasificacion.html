@@ -47,7 +47,7 @@
       <input type="hidden" name="csrf" value="{{ csrf_token(request) }}">
       {% if clas %}<input type="hidden" name="forzar" value="on">
       {% if protegida %}<label style="display:inline;font-weight:400"><input type="checkbox" name="sobrescribir" required style="width:auto"> Reemplazar la decisión de un usuario</label>{% endif %}
-      <button class="btn btn-outline-secondary" type="submit">Reclasificar</button>
+      <button class="btn btn-outline-secondary" type="submit"><i class="bi bi-arrow-repeat" aria-hidden="true"></i> Reclasificar</button>
       {% else %}<button class="btn btn-primary" type="submit">Clasificar</button>{% endif %}
     </form>
     {% if clas and clas.categoria_id and clas.estado == 'requiere_revision' %}

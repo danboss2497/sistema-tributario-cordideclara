@@ -5,7 +5,7 @@
 {% for a in avisos %}
 <div class="alert alert-danger" role="alert">
   <strong>Se requiere su intervención</strong> — {{ a.contribuyente.nombre }} ({{ a.tipo_documento and tipos.get(a.tipo_documento, a.tipo_documento) }}, {{ a.finalizado_en|fecha_hora }} UTC): {{ a.mensaje }}
-  <form method="post" action="/sincronizacion-sri/{{ a.id }}/reintentar" style="display:inline"><input type="hidden" name="csrf" value="{{ csrf_token(request) }}"><button class="btn btn-outline-secondary" type="submit">Reintentar</button></form>
+  <form method="post" action="/sincronizacion-sri/{{ a.id }}/reintentar" style="display:inline"><input type="hidden" name="csrf" value="{{ csrf_token(request) }}"><button class="btn btn-outline-secondary" type="submit"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i> Reintentar</button></form>
   <form method="post" action="/sincronizacion-sri/{{ a.id }}/atender" style="display:inline"><input type="hidden" name="csrf" value="{{ csrf_token(request) }}"><button class="btn btn-outline-secondary" type="submit">Entendido</button></form>
 </div>
 {% endfor %}
@@ -29,7 +29,7 @@
       <div><label for="k-reporte">Reporte del SRI (.txt)</label><input id="k-reporte" name="reporte" type="file" accept=".txt,.csv"></div>
       <div><label for="k-claves">O pegue las claves de acceso</label><textarea id="k-claves" name="claves" rows="3"></textarea></div>
     </div>
-    <div class="acciones"><button class="btn btn-primary" type="submit" {{ 'disabled' if not contribuyentes }}>Descargar XML</button></div>
+    <div class="acciones"><button class="btn btn-primary" type="submit" {{ 'disabled' if not contribuyentes }}><i class="bi bi-cloud-download" aria-hidden="true"></i> Descargar XML</button></div>
   </form>
 </div>
 
@@ -62,7 +62,7 @@
     </div>
     <p><label class="casilla"><input type="checkbox" name="asistido" value="1" {{ 'checked' if not simulado }}> Navegador visible (asistido)</label></p>
     <p class="muted">«Sincronizar ahora» descarga de inmediato. Si además elige una frecuencia, se programan las siguientes ejecuciones (hora del servidor; cada una revisa desde el mes anterior hasta hoy y omite lo ya descargado).</p>
-    <div class="acciones"><button class="btn btn-primary" type="submit" {{ 'disabled' if not contribuyentes }}>Sincronizar ahora</button></div>
+    <div class="acciones"><button class="btn btn-primary" type="submit" {{ 'disabled' if not contribuyentes }}><i class="bi bi-arrow-repeat" aria-hidden="true"></i> Sincronizar ahora</button></div>
   </form>
 </div>
 
@@ -78,7 +78,7 @@
         <select id="x-contribuyente" name="contribuyente_id">{% for c in contribuyentes %}<option value="{{ c.id }}">{{ c.identificacion }} · {{ c.nombre }}</option>{% endfor %}</select></div>
       <div><label for="x-archivos">Archivos (.xml, .pdf o .zip)</label><input id="x-archivos" name="archivos" type="file" multiple accept=".xml,.pdf,.zip"></div>
     </div>
-    <div class="acciones"><button class="btn btn-primary" type="submit" {{ 'disabled' if not contribuyentes }}>Importar</button></div>
+    <div class="acciones"><button class="btn btn-primary" type="submit" {{ 'disabled' if not contribuyentes }}><i class="bi bi-upload" aria-hidden="true"></i> Importar</button></div>
   </form>
 </div>
 

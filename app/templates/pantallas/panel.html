@@ -16,7 +16,7 @@
   <form method="post" action="/ia/clasificar-pendientes">
     <input type="hidden" name="csrf" value="{{ csrf_token(request) }}">
     <input type="hidden" name="desde_panel" value="1">
-    <button class="btn btn-primary" type="submit">Clasificar pendientes</button>
+    <button class="btn btn-primary" type="submit"><i class="bi bi-stars" aria-hidden="true"></i> Clasificar pendientes</button>
   </form>
   </div>
   {% endif %}
@@ -25,7 +25,7 @@
   {% if contribuyentes|length > 1 %}<div><label for="p-contrib">Contribuyente</label><select id="p-contrib" name="contribuyente" data-enviar-al-cambiar><option value="">Todos</option>{% for c in contribuyentes %}<option value="{{ c.id }}" {{ 'selected' if contribuyente_id == c.id }}>{{ c.nombre }}</option>{% endfor %}</select></div>{% endif %}
   <div><label for="p-anio">Año de los gráficos</label><select id="p-anio" name="anio" data-enviar-al-cambiar>{% for a in anios %}<option value="{{ a }}" {{ 'selected' if graficos and graficos.anio == a }}>{{ a }}</option>{% endfor %}</select></div>
   <div><label for="p-origen">Origen de los documentos</label><select id="p-origen" name="origen" data-enviar-al-cambiar><option value="">Todos</option>{% for k, v in origenes.items() %}<option value="{{ k }}" {{ 'selected' if origen == k }}>{{ v }}</option>{% endfor %}</select></div>
-  <div class="accion"><button class="btn btn-outline-secondary" type="submit">Filtrar</button></div>
+  <div class="accion"><button class="btn btn-outline-secondary" type="submit"><i class="bi bi-funnel" aria-hidden="true"></i> Filtrar</button></div>
 </form>
 {% if graficos %}{% include "pantallas/_graficos.html" %}{% endif %}
 <div class="card card-body" id="gasto-real">

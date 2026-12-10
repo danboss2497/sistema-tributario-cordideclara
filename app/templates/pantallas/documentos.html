@@ -4,7 +4,7 @@
 <form method="post" action="/ia/clasificar-pendientes" style="display:inline">
   <input type="hidden" name="csrf" value="{{ csrf_token(request) }}">
   <input type="hidden" name="contribuyente_id" value="{{ f.contribuyente_id or '' }}">
-  <button class="btn btn-primary" type="submit">Clasificar pendientes</button>
+  <button class="btn btn-primary" type="submit"><i class="bi bi-stars" aria-hidden="true"></i> Clasificar pendientes</button>
 </form>
 <a class="btn btn-outline-secondary" href="/ia/reglas">Reglas</a> <a class="btn btn-outline-secondary" href="/ia/consumo">Consumo IA</a>
 {% endif %}{% endblock %}
@@ -27,7 +27,7 @@
     {% if contribuyentes|length > 1 %}
     <div><label for="f-contrib">Contribuyente</label><select id="f-contrib" name="contribuyente"><option value="">Todos</option>{% for c in contribuyentes %}<option value="{{ c.id }}" {{ 'selected' if f.contribuyente_id == c.id }}>{{ c.nombre }}</option>{% endfor %}</select></div>
     {% endif %}
-    <div class="accion"><button class="btn btn-primary" type="submit">Filtrar</button></div>
+    <div class="accion"><button class="btn btn-primary" type="submit"><i class="bi bi-funnel" aria-hidden="true"></i> Filtrar</button></div>
   </form>
   <div class="tabla-wrap">
   <table>
@@ -57,7 +57,7 @@
   <form id="masivo" method="post" action="/ia/reclasificar-masivo" class="filtros barra-masiva" data-confirmar="¿Asignar esa categoría a todos los documentos seleccionados?">
     <input type="hidden" name="csrf" value="{{ csrf_token(request) }}">
     <div><label for="m-cat">Reclasificar los seleccionados <span class="contador-sel" data-contador-sel="documento_ids" aria-live="polite"></span></label><select id="m-cat" name="categoria_id" required><option value="">Elija una categoría</option>{% for c in categorias_activas %}<option value="{{ c.id }}">{{ c.nombre }}</option>{% endfor %}</select></div>
-    <div class="accion"><button class="btn btn-outline-secondary" type="submit">Asignar categoría</button></div>
+    <div class="accion"><button class="btn btn-outline-secondary" type="submit"><i class="bi bi-tag" aria-hidden="true"></i> Asignar categoría</button></div>
   </form>
   {% endif %}
   <div class="paginacion"><p class="muted">{{ total }} documento(s){% if paginas > 1 %} · Página {{ f.pagina }} de {{ paginas }}{% endif %}</p>

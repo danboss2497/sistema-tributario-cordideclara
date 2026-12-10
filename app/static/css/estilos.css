@@ -114,8 +114,9 @@ h2>.bi{color:var(--laguna);margin-right:.125rem}
 .filtros .accion{flex:0 0 auto}
 .acciones{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;margin-top:1rem}
 .acciones form{margin:0}
-.casilla,label:has(>input[type=checkbox]){display:flex;gap:.5rem;align-items:flex-start;font-weight:400;font-size:.9375rem}
-.casilla input,label:has(>input[type=checkbox]) input{margin-top:.15rem}
+/* Bloque con la casilla fija a la izquierda: el texto puede llevar <strong> o enlaces sin huecos raros (flex los separaba). */
+.casilla,label:has(>input[type=checkbox]){display:block;position:relative;padding-left:1.75rem;font-weight:400;font-size:.9375rem}
+.casilla input,label:has(>input[type=checkbox]) input{position:absolute;left:0;top:.2rem;margin:0}
 .con-ojo{position:relative}
 .con-ojo input{padding-right:5.5rem!important}
 .con-ojo button{position:absolute;inset:4px 4px 4px auto;border:0;background:none;padding:0 .75rem;font:inherit;font-size:.8125rem;font-weight:600;color:var(--laguna);cursor:pointer;border-radius:var(--radio-s)}
@@ -185,7 +186,7 @@ h2>.bi{color:var(--laguna);margin-right:.125rem}
 .marca svg{width:2rem;height:2rem;flex:none}
 .marca .nombre{font-family:var(--fuente-titulo);font-size:1.125rem;letter-spacing:-.02em;font-weight:600;line-height:1}
 .marca .nombre b{font-weight:700}
-.marca .nombre-sub{display:block;font-family:var(--fuente-mono);font-size:.625rem;letter-spacing:.12em;text-transform:uppercase;color:var(--texto-2);margin-top:.25rem;font-weight:500}
+.marca .nombre-sub{display:block;white-space:nowrap;font-family:var(--fuente-mono);font-size:.625rem;letter-spacing:.06em;text-transform:uppercase;color:var(--texto-2);margin-top:.25rem;font-weight:500}
 .marca.clara{color:var(--sobre-paramo)}
 .marca.clara .nombre b{color:var(--maiz)}
 .marca.clara .nombre-sub{color:var(--sobre-paramo-2)}
@@ -515,3 +516,8 @@ h2 .etiqueta{vertical-align:middle;margin-left:.5rem;font-size:.625rem}
 @media (pointer:coarse){.chip{min-height:44px}td .btn{min-height:44px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
 @media print{.lateral,.barra,.barra-inferior,.filtros,.btn,.pie{display:none!important}body{background:#fff}.card{box-shadow:none}}
+
+/* Filtros con un solo campo corto (no ocupa todo el ancho) y fila de acciones de una tarjeta */
+.filtros .estrecho{flex:0 1 18rem}
+.acciones-tarjeta{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.75rem}
+.acciones-tarjeta form{margin:0}
