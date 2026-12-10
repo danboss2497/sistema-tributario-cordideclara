@@ -1,0 +1,49 @@
+{% extends "pantallas/base_app.html" %}
+{% block subtitulo %}Consolidados por categoría y periodo, con exportación a Excel, PDF y CSV.{% endblock %}
+{% block cuerpo %}
+<nav class="pestanas" aria-label="Reportes">
+  {% for k, v in tipos_reporte.items() %}<a href="/reportes?{{ parametros.replace('tipo=' ~ tipo, 'tipo=' ~ k) }}" class="{{ 'activo' if k == tipo }}">{{ v }}</a>{% endfor %}
+</nav>
+<div class="tarjeta">
+  <form method="get" action="/reportes" class="filtros">
+    <input type="hidden" name="tipo" value="{{ tipo }}">
+    {% if contribuyentes|length > 1 %}<div><label for="r-contrib">Contribuyente</label><select id="r-contrib" name="contribuyente"><option value="">Todos</option>{% for c in contribuyentes %}<option value="{{ c.id }}" {{ 'selected' if f.contribuyente_id == c.id }}>{{ c.nombre }}</option>{% endfor %}</select></div>
+    {% elif f.contribuyente_id %}<input type="hidden" name="contribuyente" value="{{ f.contribuyente_id }}">{% endif %}
+    <div><label for="r-anio">Año</label><select id="r-anio" name="anio">{% if tipo != 'referencia' %}<option value="todos" {{ 'selected' if not f.anio }}>Todos</option>{% endif %}{% for a in anios %}<option value="{{ a }}" {{ 'selected' if f.anio == a }}>{{ a }}</option>{% endfor %}</select></div>
+    <div><label for="r-mes">{{ 'Acumulado hasta' if tipo == 'referencia' else 'Mes' }}</label><select id="r-mes" name="mes"><option value="">{{ 'Todo el año' if tipo == 'referencia' else 'Todos' }}</option>{% for m in meses %}<option value="{{ loop.index }}" {{ 'selected' if f.mes == loop.index }}>{{ m }}</option>{% endfor %}</select></div>
+    <div><label for="r-origen">Origen</label><select id="r-origen" name="origen"><option value="">Todos</option>{% for k, v in origenes.items() %}<option value="{{ k }}" {{ 'selected' if f.origen == k }}>{{ v }}</option>{% endfor %}</select></div>
+    <div class="accion"><button class="btn" type="submit">Ver</button></div>
+  </form>
+  <p class="acciones">Exportar:
+    <a class="btn sec" href="/reportes/exportar/xlsx?{{ parametros }}">Excel</a>
+    <a class="btn sec" href="/reportes/exportar/pdf?{{ parametros }}">PDF</a>
+    <a class="btn sec" href="/reportes/exportar/csv?{{ parametros }}">CSV</a>
+  </p>
+</div>
+<h2>{{ reporte.titulo }}</h2>
+<p class="muted">{{ reporte.subtitulo }}</p>
+{% for s in reporte.secciones %}
+<div class="tarjeta">
+  <h2>{{ s.titulo }}</h2>
+  {% if s.filas %}
+  <div class="tabla-wrap"><table>
+    <thead><tr>{% for nombre, clase in s.columnas %}<th class="{{ 'num' if clase != 'texto' }}">{{ nombre }}</th>{% endfor %}</tr></thead>
+    <tbody>
+      {% for fila in s.filas %}
+      {% set enlace = s.enlaces[loop.index0] if s.enlaces else none %}
+      <tr>{% for valor in fila %}{% set nombre, clase = s.columnas[loop.index0] %}<td class="{{ 'num' if clase != 'texto' }}">
+        {%- if clase == 'dinero' %}{{ valor|dinero }}{% elif clase == 'porcentaje' %}{{ valor|porcentaje }}
+        {%- elif enlace and nombre in ('Número', 'Archivo') and (puede_modificar or enlace.startswith('/documentos/')) %}<a href="{{ enlace }}">{{ valor }}</a>
+        {%- else %}{{ '' if valor is none else valor }}{% endif %}</td>{% endfor %}</tr>
+      {% endfor %}
+      {% if s.total %}
+      <tr class="total">{% for valor in s.total %}{% set nombre, clase = s.columnas[loop.index0] %}<td class="{{ 'num' if clase != 'texto' }}"><strong>
+        {%- if valor is none %}{% elif clase == 'dinero' %}{{ valor|dinero }}{% elif clase == 'porcentaje' %}{{ valor|porcentaje }}{% else %}{{ valor }}{% endif %}</strong></td>{% endfor %}</tr>
+      {% endif %}
+    </tbody>
+  </table></div>
+  {% else %}<p class="vacio-bloque">{{ s.vacio }}</p>{% endif %}
+</div>
+{% endfor %}
+{% for nota in reporte.notas %}<p class="muted">{{ nota }}</p>{% endfor %}
+{% endblock %}

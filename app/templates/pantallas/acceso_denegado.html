@@ -1,0 +1,9 @@
+{% extends "pantallas/base_app.html" %}
+{% block subtitulo %}Su rol no permite usar esta función.{% endblock %}
+{% block cuerpo %}
+<div class="tarjeta">
+  <h2>Acceso denegado</h2>
+  <p>Su rol actual es <strong>{{ rol_etiqueta }}</strong>. Si necesita este permiso, pídaselo a un administrador.</p>
+  <p style="margin-top:.8rem"><a class="btn sec" href="/panel">Volver al panel</a></p>
+</div>
+{% endblock %}

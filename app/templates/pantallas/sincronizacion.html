@@ -1,0 +1,130 @@
+{% extends "pantallas/base_app.html" %}
+{% block subtitulo %}Descarga de comprobantes desde el portal del SRI. Se ejecuta en segundo plano.{% endblock %}
+{% block cuerpo %}
+{% if simulado %}<div class="alerta info">Modo de práctica: el portal configurado es un <strong>simulador</strong>, no el SRI real (<code>SRI_PORTAL=simulado</code>).</div>{% endif %}
+{% for a in avisos %}
+<div class="alerta error" role="alert">
+  <strong>Se requiere su intervención</strong> — {{ a.contribuyente.nombre }} ({{ a.tipo_documento and tipos.get(a.tipo_documento, a.tipo_documento) }}, {{ a.finalizado_en|fecha_hora }} UTC): {{ a.mensaje }}
+  <form method="post" action="/sincronizacion-sri/{{ a.id }}/reintentar" style="display:inline"><input type="hidden" name="csrf" value="{{ csrf_token(request) }}"><button class="btn sec" type="submit">Reintentar</button></form>
+  <form method="post" action="/sincronizacion-sri/{{ a.id }}/atender" style="display:inline"><input type="hidden" name="csrf" value="{{ csrf_token(request) }}"><button class="btn sec" type="submit">Entendido</button></form>
+</div>
+{% endfor %}
+{% if not cifrado_ok %}<div class="alerta error">Falta la clave de cifrado del servidor (ENCRYPTION_KEY): no se pueden sincronizar ni cargar comprobantes.</div>{% endif %}
+
+<div class="tarjeta seccion recomendada">
+  <header>
+  <h2>Descargar por claves de acceso (recomendado)</h2>
+  <p class="muted">No necesita guardar su clave del SRI en este sistema.</p>
+  <ol class="muted">
+    <li>En su navegador entre a <a href="https://srienlinea.sri.gob.ec" target="_blank" rel="noopener noreferrer">SRI en línea</a> → Facturación electrónica → Comprobantes electrónicos recibidos.</li>
+    <li>Elija el periodo y el tipo, pulse «Consultar» y luego «Descargar reporte».</li>
+    <li>Suba aquí ese archivo. El sistema baja cada XML del servicio oficial del SRI (solo comprobantes recientes; los antiguos se cargan como XML).</li>
+  </ol>
+  </header>
+  <form method="post" action="/sincronizacion-sri/claves" enctype="multipart/form-data">
+    <input type="hidden" name="csrf" value="{{ csrf_token(request) }}">
+    <div class="form-grid">
+      <div><label for="k-contribuyente">Contribuyente</label>
+        <select id="k-contribuyente" name="contribuyente_id">{% for c in contribuyentes %}<option value="{{ c.id }}">{{ c.identificacion }} · {{ c.nombre }}</option>{% endfor %}</select></div>
+      <div><label for="k-reporte">Reporte del SRI (.txt)</label><input id="k-reporte" name="reporte" type="file" accept=".txt,.csv"></div>
+      <div><label for="k-claves">O pegue las claves de acceso</label><textarea id="k-claves" name="claves" rows="3"></textarea></div>
+    </div>
+    <div class="acciones"><button class="btn" type="submit" {{ 'disabled' if not contribuyentes }}>Descargar XML</button></div>
+  </form>
+</div>
+
+<div class="tarjeta seccion">
+  <header>
+  <h2>Sincronización con el portal (web scraping, experimental)</h2>
+  {% if not simulado %}<p class="muted">Con el navegador visible, usted resuelve en la ventana cualquier verificación (captcha) y pulsa «Consultar» si se le pide; el sistema no la elude. Si guardó sus credenciales en Contribuyentes, el sistema las escribe solo; si no, inicia sesión usted. Pruebe con pocos días.</p>{% endif %}
+  {% if not contribuyentes %}
+  <p class="muted">Primero registre un contribuyente activo en <a href="/contribuyentes">Contribuyentes</a> y guarde sus credenciales del SRI.</p>
+  {% endif %}
+  </header>
+  <form method="post" action="/sincronizacion-sri/ejecutar" novalidate>
+    <input type="hidden" name="csrf" value="{{ csrf_token(request) }}">
+    <div class="form-grid">
+      <div><label for="s-contribuyente">Contribuyente</label>
+        <select id="s-contribuyente" name="contribuyente_id">
+          {% for c in contribuyentes %}<option value="{{ c.id }}">{{ c.identificacion }} · {{ c.nombre }}{{ '' if cred_ok[c.id] else ' (sin credenciales)' }}</option>{% endfor %}
+        </select></div>
+      <div><label for="s-tipo">Tipo de documento</label>
+        <select id="s-tipo" name="tipo">{% for k, v in tipos.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></div>
+      <div><label for="s-anio">Año</label>
+        <select id="s-anio" name="anio">{% for a in anios %}<option value="{{ a }}">{{ a }}</option>{% endfor %}</select></div>
+      <div><label for="s-mes">Mes</label>
+        <select id="s-mes" name="mes"><option value="">Todo el año</option>{% for m in meses %}<option value="{{ loop.index }}" {{ 'selected' if loop.index == hoy.month }}>{{ m }}</option>{% endfor %}</select></div>
+      <div><label for="s-desde">Fecha desde</label><input id="s-desde" name="desde" type="date"></div>
+      <div><label for="s-hasta">Fecha hasta</label><input id="s-hasta" name="hasta" type="date"></div>
+      <div><label for="s-frecuencia">Frecuencia</label>
+        <select id="s-frecuencia" name="frecuencia">{% for k, v in frecuencias.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></div>
+      <div><label for="s-hora">Hora de la programación</label><input id="s-hora" name="hora" type="time" value="02:00"></div>
+    </div>
+    <p><label class="casilla"><input type="checkbox" name="asistido" value="1" {{ 'checked' if not simulado }}> Navegador visible (asistido)</label></p>
+    <p class="muted">«Sincronizar ahora» descarga de inmediato. Si además elige una frecuencia, se programan las siguientes ejecuciones (hora del servidor; cada una revisa desde el mes anterior hasta hoy y omite lo ya descargado).</p>
+    <div class="acciones"><button class="btn" type="submit" {{ 'disabled' if not contribuyentes }}>Sincronizar ahora</button></div>
+  </form>
+</div>
+
+<div class="tarjeta seccion">
+  <header>
+  <h2>Cargar XML manualmente</h2>
+  <p class="muted">Para probar sin el portal o cuando el SRI le entregue los archivos: suba uno o varios XML (o un .zip) y, si los tiene, los PDF (RIDE) con el mismo nombre. Se leen sin IA, se guardan cifrados y se omiten los repetidos por su clave de acceso.</p>
+  </header>
+  <form method="post" action="/sincronizacion-sri/xml" enctype="multipart/form-data">
+    <input type="hidden" name="csrf" value="{{ csrf_token(request) }}">
+    <div class="form-grid">
+      <div><label for="x-contribuyente">Contribuyente</label>
+        <select id="x-contribuyente" name="contribuyente_id">{% for c in contribuyentes %}<option value="{{ c.id }}">{{ c.identificacion }} · {{ c.nombre }}</option>{% endfor %}</select></div>
+      <div><label for="x-archivos">Archivos (.xml, .pdf o .zip)</label><input id="x-archivos" name="archivos" type="file" multiple accept=".xml,.pdf,.zip"></div>
+    </div>
+    <div class="acciones"><button class="btn" type="submit" {{ 'disabled' if not contribuyentes }}>Importar</button></div>
+  </form>
+</div>
+
+{% if programaciones %}
+<div class="tarjeta tabla-wrap">
+  <h2>Programaciones</h2>
+  <table>
+    <thead><tr><th>Contribuyente</th><th>Tipo</th><th>Frecuencia</th><th>Próxima ejecución</th><th>Última</th><th>Estado</th><th></th></tr></thead>
+    <tbody>
+      {% for p in programaciones %}
+      <tr>
+        <td>{{ p.contribuyente.nombre }}</td><td>{{ tipos.get(p.tipo_documento, p.tipo_documento) }}</td>
+        <td>{{ frecuencias.get(p.frecuencia) }} · {{ p.hora }}</td>
+        <td>{{ p.proxima_ejecucion|fecha_hora if p.activa else '—' }}</td>
+        <td>{{ p.ultima_ejecucion|fecha_hora }}{% if p.ultimo_estado %} · {{ estados.get(p.ultimo_estado, p.ultimo_estado) }}{% endif %}</td>
+        <td>{% if p.activa %}<span class="etiqueta ok">Activa</span>{% else %}<span class="etiqueta av" title="{{ p.pausada_motivo or '' }}">Pausada</span>{% endif %}</td>
+        <td><form method="post" action="/sincronizacion-sri/programaciones/{{ p.id }}/{{ 'pausar' if p.activa else 'reanudar' }}"><input type="hidden" name="csrf" value="{{ csrf_token(request) }}"><button class="btn sec" type="submit">{{ 'Pausar' if p.activa else 'Reanudar' }}</button></form></td>
+      </tr>
+      {% if not p.activa and p.pausada_motivo %}<tr class="detalle-fila"><td colspan="7">{{ p.pausada_motivo }}</td></tr>{% endif %}
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+
+<div class="tarjeta tabla-wrap" id="bitacora">
+  {% if hay_activas %}<span id="hay-activas" hidden></span>{% endif %}
+  <h2>Bitácora de sincronizaciones</h2>
+  <table>
+    <thead><tr><th>Fecha y hora (UTC)</th><th>Usuario</th><th>Tipo</th><th class="num">Descargados</th><th class="num">Duplicados</th><th class="num">Errores</th><th>Resultado</th></tr></thead>
+    <tbody>
+      {% for s in filas %}
+      <tr>
+        <td>{{ s.creado_en|fecha_hora }}</td>
+        <td>{{ (s.usuario.correo if s.usuario else '—') }}{{ ' (programada)' if s.disparador == 'programada' }}{{ ' (asistida)' if s.disparador == 'asistido' }}</td>
+        <td>{{ tipos.get(s.tipo_documento, s.tipo_documento) if s.tipo_documento else ('Descarga por claves' if s.canal == 'claves' else 'Carga manual de XML') }}<br><span class="muted">{{ s.contribuyente.nombre }}</span></td>
+        <td class="num">{{ s.descargados }}</td><td class="num">{{ s.duplicados }}</td><td class="num">{{ s.errores }}</td>
+        <td><span class="etiqueta {{ {'completada':'ok','completada_con_errores':'av','en_cola':'','en_curso':'av','fallida':'er','requiere_intervencion':'er'}[s.estado] }}">{{ estados.get(s.estado, s.estado) }}</span></td>
+      </tr>
+      {% if s.mensaje or s.detalle_errores %}
+      <tr class="detalle-fila"><td colspan="7">{{ s.mensaje }}{% if s.detalle_errores %}<details><summary>Ver {{ s.errores or 'los' }} error(es)</summary><pre style="white-space:pre-wrap;margin:.3rem 0">{{ s.detalle_errores }}</pre></details>{% endif %}</td></tr>
+      {% endif %}
+      {% else %}
+      <tr><td colspan="7" class="vacio">Aún no hay sincronizaciones.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

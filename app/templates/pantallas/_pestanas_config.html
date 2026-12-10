@@ -1,0 +1,8 @@
+<div class="pestanas">
+  <a href="/configuracion" class="{{ 'activo' if pestana == 'general' }}">General</a>
+  <a href="/configuracion/parametros" class="{{ 'activo' if pestana == 'parametros' }}">Parámetros</a>
+  {% if es_admin %}
+  <a href="/configuracion/usuarios" class="{{ 'activo' if pestana == 'usuarios' }}">Usuarios y roles</a>
+  <a href="/configuracion/auditoria" class="{{ 'activo' if pestana == 'auditoria' }}">Bitácora</a>
+  {% endif %}
+</div>

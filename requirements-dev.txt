@@ -1,0 +1,7 @@
+# Herramientas de desarrollo y auditoría (no se necesitan para usar el sistema).
+#   .\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
+-r requirements.txt
+bandit>=1.8        # análisis estático de seguridad
+pip-audit>=2.8     # dependencias con vulnerabilidades conocidas
+pytest-cov>=6.0    # cobertura de las pruebas
+pylint>=3.3        # código duplicado y malos olores

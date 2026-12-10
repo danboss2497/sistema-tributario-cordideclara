@@ -1,0 +1,134 @@
+{% extends "pantallas/base_app.html" %}
+{% block subtitulo %}Detalle del comprobante y sus archivos originales.{% endblock %}
+{% block cabeza %}{% if en_marcha %}<meta http-equiv="refresh" content="3">{% endif %}{% endblock %}
+{% block acciones %}<a class="btn sec" href="/documentos">← Volver a documentos</a>{% endblock %}
+{% block cuerpo %}
+<div class="tarjeta">
+  <h2>{{ tipos.get(d.tipo, d.tipo) }} {{ d.numero }}
+    {% if d.anulado_en %}<span class="etiqueta er">Anulado</span>{% else %}<span class="etiqueta {{ clases_estado.get(d.estado, '') }}">{{ estados.get(d.estado, d.estado) }}</span>{% endif %}</h2>
+  {% if d.anulado_en %}<div class="alerta error">Anulado el {{ d.anulado_en|fecha_hora }} (UTC){% if d.anulacion_motivo %}: {{ d.anulacion_motivo }}{% endif %}. Se conserva, pero no cuenta en los totales.</div>{% endif %}
+  {% if d.registro_manual_en and d.origen != 'manual' %}<div class="alerta info">Se registró a mano el {{ d.registro_manual_en|fecha_hora }} (UTC); los datos actuales son los del SRI.</div>{% endif %}
+  <div class="datos">
+    <div><label>Fecha de emisión</label><div>{{ d.fecha_emision.strftime('%d/%m/%Y') }}</div></div>
+    <div><label>Emisor</label><div>{{ d.emisor_razon_social }}<br><span class="muted">RUC {{ d.emisor_ruc }}</span></div></div>
+    <div><label>Receptor</label><div>{{ d.receptor_nombre or '—' }}<br><span class="muted">{{ d.receptor_identificacion or '' }}</span></div></div>
+    <div><label>Contribuyente</label><div>{{ d.contribuyente.nombre }}<br><span class="muted">{{ 'Compra' if d.operacion == 'compra' else 'Venta' }}{{ ' (retención recibida)' if d.tipo == 'retencion' and d.operacion == 'venta' }} · origen {{ origenes.get(d.origen, d.origen) }}</span></div></div>
+    <div><label>Clave de acceso</label><div>{{ d.clave_acceso or '—' }}</div></div>
+    <div><label>Autorización</label><div>{{ d.numero_autorizacion or '—' }}{% if d.fecha_autorizacion %}<br><span class="muted">{{ d.fecha_autorizacion|fecha_hora }}</span>{% endif %}</div></div>
+    {% if d.emisor_actividad %}<div><label>Actividad del emisor</label><div>{{ d.emisor_actividad }}</div></div>{% endif %}
+    {% if d.forma_pago %}<div><label>Forma de pago</label><div>{{ d.forma_pago }}</div></div>{% endif %}
+    {% if escaneo_id %}<div><label>Escaneo</label><div><a href="/facturas-escaneadas/{{ escaneo_id }}">Ver el documento escaneado</a></div></div>{% endif %}
+    {% if d.periodo_fiscal %}<div><label>Periodo fiscal</label><div>{{ d.periodo_fiscal }}</div></div>{% endif %}
+  </div>
+  {% if d.tipo == 'retencion' %}
+  <div class="montos"><div class="kpi"><div class="etq">Total retenido</div><div class="valor">{{ d.total|dinero }}</div></div></div>
+  {% else %}
+  <div class="montos">
+    <div class="kpi"><div class="etq">Base imponible</div><div class="valor">{{ d.base_imponible|dinero }}</div></div>
+    <div class="kpi"><div class="etq">IVA</div><div class="valor">{{ d.iva|dinero }}</div></div>
+    {% if d.ice %}<div class="kpi"><div class="etq">ICE u otros impuestos</div><div class="valor">{{ d.ice|dinero }}</div></div>{% endif %}
+    {% if d.propina %}<div class="kpi"><div class="etq">Propina o servicio</div><div class="valor">{{ d.propina|dinero }}</div></div>{% endif %}
+    <div class="kpi"><div class="etq">Total{{ ' (resta de la factura)' if d.tipo == 'nota_credito' }}</div><div class="valor">{{ d.importe_firmado|dinero }}</div></div>
+    {% if neto is not none and notas %}<div class="kpi"><div class="etq">Total neto (menos notas de crédito)</div><div class="valor">{{ neto|dinero }}</div></div>{% endif %}
+  </div>
+  {% endif %}
+</div>
+
+{% if clasificable %}
+{% include "pantallas/_clasificacion.html" %}
+{% endif %}
+
+{% if d.tipo == 'nota_credito' %}
+<div class="tarjeta">
+  <h2>Documento que modifica</h2>
+  <p>Factura {{ d.numero_modificado or '—' }}{% if d.fecha_modificado %} del {{ d.fecha_modificado.strftime('%d/%m/%Y') }}{% endif %}.
+  {% if d.factura_relacionada %}<a href="/documentos/{{ d.factura_relacionada.id }}">Ver la factura relacionada</a>.
+  {% else %}<span class="etiqueta av">Factura no encontrada</span> <span class="muted">Se vinculará sola cuando se importe esa factura.</span>{% endif %}</p>
+  {% if d.motivo %}<p class="muted">Motivo: {{ d.motivo }}</p>{% endif %}
+</div>
+{% endif %}
+{% if notas %}
+<div class="tarjeta tabla-wrap">
+  <h2>Notas de crédito de esta factura</h2>
+  <table><thead><tr><th>Fecha</th><th>Número</th><th class="num">Valor</th></tr></thead><tbody>
+    {% for n in notas %}<tr><td>{{ n.fecha_emision.strftime('%Y-%m-%d') }}</td><td><a href="/documentos/{{ n.id }}">{{ n.numero }}</a>{% if n.anulado_en %} <span class="etiqueta er">Anulado</span>{% endif %}</td><td class="num">{{ n.importe_firmado|dinero }}</td></tr>{% endfor %}
+  </tbody></table>
+</div>
+{% endif %}
+
+<div class="tarjeta tabla-wrap">
+  <h2>{{ 'Impuestos retenidos' if d.tipo == 'retencion' else 'Detalle de ítems' }}</h2>
+  <table>
+    {% if d.tipo == 'retencion' %}
+    <thead><tr><th>Impuesto</th><th>Código</th><th class="num">Base imponible</th><th class="num">%</th><th class="num">Valor retenido</th><th>Documento sustento</th></tr></thead>
+    <tbody>
+      {% for i in d.items %}<tr><td>{{ (i.impuesto or '')|upper }}</td><td>{{ i.codigo_retencion or '' }}</td><td class="num">{{ i.base_imponible|dinero }}</td><td class="num">{{ i.porcentaje_retenido }}</td><td class="num">{{ i.valor_retenido|dinero }}</td><td>{{ i.doc_sustento_numero or '' }}{% if i.doc_sustento_fecha %} · {{ i.doc_sustento_fecha.strftime('%d/%m/%Y') }}{% endif %}</td></tr>
+      {% else %}<tr><td colspan="6" class="vacio">Sin detalle.</td></tr>{% endfor %}
+    </tbody>
+    {% else %}
+    <thead><tr><th>Código</th><th>Descripción</th><th class="num">Cantidad</th><th class="num">P. unitario</th><th class="num">Base imponible</th><th class="num">IVA %</th><th class="num">IVA</th>{% if clasificable %}<th>Categoría</th>{% endif %}</tr></thead>
+    <tbody>
+      {% for i in d.items %}<tr><td>{{ i.codigo or '' }}</td><td style="white-space:normal">{{ i.descripcion }}</td><td class="num">{{ i.cantidad.normalize() }}</td><td class="num">{{ i.precio_unitario|dinero }}</td><td class="num">{{ i.base_imponible|dinero }}</td><td class="num">{{ i.iva_porcentaje.normalize() if i.iva_porcentaje is not none else '—' }}</td><td class="num">{{ i.iva_valor|dinero }}</td>
+        {% if clasificable %}{% set fi = filas_ia.get(i.id) %}<td>
+          {{ nombres_categoria.get(i.categoria_id, '—') }}
+          {% if fi %}<br><span class="muted">{{ origenes_ia.get(fi.origen, fi.origen) }}{% if fi.confianza is not none %} · {{ (fi.confianza * 100)|round|int }}%{% endif %}</span>
+            {% if fi.requiere_revision %}<span class="etiqueta av" title="{{ fi.justificacion }}">Revisar</span>{% endif %}{% endif %}
+          {% if puede_modificar %}
+          <form method="post" action="/documentos/{{ d.id }}/items/{{ i.id }}/categoria" style="display:flex;gap:.4rem;margin-top:.3rem">
+            <input type="hidden" name="csrf" value="{{ csrf_token(request) }}">
+            <select name="categoria_id" required aria-label="Categoría del ítem" style="width:auto">{% for c in categorias_activas %}<option value="{{ c.id }}" {{ 'selected' if i.categoria_id == c.id }}>{{ c.nombre }}</option>{% endfor %}</select>
+            <button class="btn sec" type="submit">Cambiar</button>
+          </form>
+          {% endif %}
+        </td>{% endif %}</tr>
+      {% else %}<tr><td colspan="8" class="vacio">Sin detalle.</td></tr>{% endfor %}
+    </tbody>
+    {% endif %}
+  </table>
+</div>
+
+{% if d.origen == 'manual' and puede_modificar and not d.anulado_en %}
+<div class="tarjeta">
+  <h2>Registro manual</h2>
+  <a class="btn" href="/registro-manual/{{ d.id }}/editar">Editar</a>
+  <form method="post" action="/registro-manual/{{ d.id }}/adjunto" enctype="multipart/form-data" style="margin-top:.8rem">
+    <input type="hidden" name="csrf" value="{{ csrf_token(request) }}">
+    <label for="adjunto">{{ 'Reemplazar' if d.adjunto_archivo else 'Adjuntar' }} archivo de respaldo (PDF o imagen)</label>
+    <input id="adjunto" name="adjunto" type="file" accept=".pdf,.png,.jpg,.jpeg" required>
+    <button class="btn sec" type="submit" style="margin-top:.5rem">Subir respaldo</button>
+  </form>
+  <form method="post" action="/registro-manual/{{ d.id }}/anular" class="filtros" style="margin-top:.8rem" onsubmit="return confirm('¿Anular este registro? No se puede deshacer.');">
+    <input type="hidden" name="csrf" value="{{ csrf_token(request) }}">
+    <div><label for="motivo-anulacion">Motivo de anulación</label><input id="motivo-anulacion" name="motivo" maxlength="300" required></div>
+    <div class="accion"><button class="btn peligro" type="submit">Anular</button></div>
+  </form>
+</div>
+{% endif %}
+
+{% if d.origen == 'escaneado' and escaneo_id and not d.anulado_en %}
+<div class="tarjeta">
+  <h2>Factura escaneada</h2>
+  <p class="muted">Si se registró con un dato equivocado, anúlela y vuelva a subir el archivo.</p>
+  <form method="post" action="/facturas-escaneadas/{{ escaneo_id }}/anular" class="filtros" onsubmit="return confirm('¿Anular este documento? No se puede deshacer.');">
+    <input type="hidden" name="csrf" value="{{ csrf_token(request) }}">
+    <input type="hidden" name="volver" value="documento">
+    <div><label for="motivo-anulacion-ocr">Motivo de anulación</label><input id="motivo-anulacion-ocr" name="motivo" minlength="3" maxlength="300" required></div>
+    <div class="accion"><button class="btn peligro" type="submit">Anular</button></div>
+  </form>
+</div>
+{% endif %}
+
+<div class="tarjeta">
+  <h2>Archivos originales (cifrados en el servidor)</h2>
+  {% if d.adjunto_archivo %}<a class="btn sec" href="/documentos/{{ d.id }}/adjunto">Descargar respaldo ({{ d.adjunto_tipo|upper }})</a>{% endif %}
+  {% if d.xml_archivo %}<a class="btn sec" href="/documentos/{{ d.id }}/archivo/xml">Descargar XML</a>{% endif %}
+  {% if d.ride_archivo %}<a class="btn sec" href="/documentos/{{ d.id }}/archivo/ride">Descargar RIDE (PDF)</a>{% endif %}
+  {% if not d.xml_archivo and not d.ride_archivo and not d.adjunto_archivo %}<p class="muted">Este documento no tiene archivos originales.</p>{% endif %}
+  {% if puede_modificar and d.origen == 'manual' %}
+  <form method="post" action="/documentos/{{ d.id }}/eliminar" style="margin-top:1rem" onsubmit="return confirm('¿Eliminar este documento? Se conserva en la bitácora (borrado lógico).');">
+    <input type="hidden" name="csrf" value="{{ csrf_token(request) }}">
+    <button class="btn peligro" type="submit">Eliminar documento</button>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}

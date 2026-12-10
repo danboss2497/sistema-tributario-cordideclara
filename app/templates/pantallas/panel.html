@@ -1,0 +1,65 @@
+{% extends "pantallas/base_app.html" %}
+{% block subtitulo %}Resumen de gastos y documentos con sus datos. Para ver el detalle o exportar, vaya a <a href="/reportes">Reportes</a>.{% endblock %}
+{% block cuerpo %}
+<div class="tarjeta">
+  <h2>Qué hacer ahora</h2>
+  <p class="muted">Las filas resaltadas esperan una acción suya; cada una lleva directo a esos comprobantes.</p>
+  <ul class="pendientes">
+    <li class="{{ 'atencion' if por_clasificar }}"><a href="/documentos?estado=pendiente_clasificacion">Pendientes de clasificar</a><strong id="ia-pendientes">{{ por_clasificar }}</strong></li>
+    <li class="{{ 'atencion' if por_revisar }}"><a href="/documentos?estado=requiere_revision">Requieren revisión</a><strong id="ia-revision">{{ por_revisar }}</strong></li>
+    <li class="{{ 'atencion' if en_error }}"><span>Con error en la cola</span><strong id="ia-errores">{{ en_error }}</strong></li>
+    {% if puede_modificar %}<li class="{{ 'atencion' if escaneos_por_revisar }}"><a href="/facturas-escaneadas?estado=por_revisar">Facturas escaneadas por revisar</a><strong id="ocr-por-revisar">{{ escaneos_por_revisar }}</strong></li>{% endif %}
+  </ul>
+  {% if puede_modificar %}
+  <div class="pie-panel">
+  <p class="muted">Su consumo de IA este mes (estimado): US$ {{ '%.4f'|format(gasto_ia) }} de {{ '%.2f'|format(limite_ia) }} · <a href="/ia/consumo">Ver consumo</a></p>
+  <form method="post" action="/ia/clasificar-pendientes">
+    <input type="hidden" name="csrf" value="{{ csrf_token(request) }}">
+    <input type="hidden" name="desde_panel" value="1">
+    <button class="btn" type="submit">Clasificar pendientes</button>
+  </form>
+  </div>
+  {% endif %}
+</div>
+<form method="get" action="/panel" class="filtros">
+  {% if contribuyentes|length > 1 %}<div><label for="p-contrib">Contribuyente</label><select id="p-contrib" name="contribuyente" data-enviar-al-cambiar><option value="">Todos</option>{% for c in contribuyentes %}<option value="{{ c.id }}" {{ 'selected' if contribuyente_id == c.id }}>{{ c.nombre }}</option>{% endfor %}</select></div>{% endif %}
+  <div><label for="p-anio">Año de los gráficos</label><select id="p-anio" name="anio" data-enviar-al-cambiar>{% for a in anios %}<option value="{{ a }}" {{ 'selected' if graficos and graficos.anio == a }}>{{ a }}</option>{% endfor %}</select></div>
+  <div><label for="p-origen">Origen de los documentos</label><select id="p-origen" name="origen" data-enviar-al-cambiar><option value="">Todos</option>{% for k, v in origenes.items() %}<option value="{{ k }}" {{ 'selected' if origen == k }}>{{ v }}</option>{% endfor %}</select></div>
+  <div class="accion"><button class="btn sec" type="submit">Filtrar</button></div>
+</form>
+{% if graficos %}{% include "pantallas/_graficos.html" %}{% endif %}
+<div class="tarjeta" id="gasto-real">
+  <h2>Gasto por categoría</h2>
+  <p class="muted">Facturas de compra menos sus notas de crédito. Origen: {{ origenes.get(origen, 'Todos') }}.</p>
+  {% for g in gasto %}
+  <h3>{{ g.contribuyente }} · {{ g.anio }}</h3>
+  <div class="tabla-wrap"><table>
+    <thead><tr><th>Categoría</th><th class="num">Base imponible</th><th class="num">IVA</th><th class="num">Base + IVA</th></tr></thead>
+    <tbody>
+      {% for nombre, base, iva, suma in g.filas %}<tr><td>{{ nombre }}</td><td class="num">{{ base|dinero }}</td><td class="num">{{ iva|dinero }}</td><td class="num">{{ suma|dinero }}</td></tr>{% endfor %}
+      <tr class="total"><td><strong>Total</strong></td><td class="num"><strong>{{ g.base|dinero }}</strong></td><td class="num"><strong>{{ g.iva|dinero }}</strong></td><td class="num"><strong>{{ (g.base + g.iva)|dinero }}</strong></td></tr>
+    </tbody>
+  </table></div>
+  {% else %}<p class="muted">Todavía no hay facturas de compra.</p>{% endfor %}
+  {% if notas_sueltas %}<p class="muted">Notas de crédito sin su factura registrada (no restadas): {{ notas_sueltas }}.</p>{% endif %}
+</div>
+<div class="tarjeta tabla-wrap" id="ventas-registradas">
+  <h2>Ventas registradas</h2>
+  <p class="muted">Facturas de venta menos notas de crédito de venta. No suman al gasto.</p>
+  <table>
+    <thead><tr><th>Contribuyente</th><th>Año</th><th>Origen</th><th class="num">Facturas</th><th class="num">Facturado</th><th class="num">Notas de crédito</th><th class="num">Neto</th></tr></thead>
+    <tbody>{% for f in ventas %}<tr><td>{{ f.contribuyente }}</td><td>{{ f.anio }}</td><td>{{ origenes.get(f.origen, f.origen) }}</td><td class="num">{{ f.facturas }}</td><td class="num">{{ f.facturado|dinero }}</td><td class="num">{{ f.notas_credito|dinero }}</td><td class="num">{{ f.neto|dinero }}</td></tr>
+    {% else %}<tr><td colspan="7" class="vacio">Todavía no hay ventas registradas.</td></tr>{% endfor %}</tbody>
+  </table>
+  {% if ventas_sueltas %}<p class="muted">Notas de crédito de venta sin su factura registrada (no restadas): {{ ventas_sueltas }}.</p>{% endif %}
+</div>
+<div class="tarjeta tabla-wrap" id="retenciones-registradas">
+  <h2>Retenciones de compra registradas</h2>
+  <p class="muted">Por el periodo fiscal indicado en cada comprobante.</p>
+  <table>
+    <thead><tr><th>Contribuyente</th><th>Periodo fiscal</th><th>Origen</th><th class="num">Comprobantes</th><th class="num">Renta</th><th class="num">IVA</th><th class="num">Total retenido</th></tr></thead>
+    <tbody>{% for f in retenciones %}<tr><td>{{ f.contribuyente }}</td><td>{{ f.periodo }}</td><td>{{ origenes.get(f.origen, f.origen) }}</td><td class="num">{{ f.comprobantes }}</td><td class="num">{{ f.renta|dinero }}</td><td class="num">{{ f.iva|dinero }}</td><td class="num">{{ f.total|dinero }}</td></tr>
+    {% else %}<tr><td colspan="7" class="vacio">Todavía no hay retenciones de compra.</td></tr>{% endfor %}</tbody>
+  </table>
+</div>
+{% endblock %}

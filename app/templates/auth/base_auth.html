@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titulo %}{% endblock %} · {{ app_name }}</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b5c66'/%3E%3Cpath d='M9 22V10h5a4 4 0 010 8h-5' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/static/css/estilos.css">
+  <script src="/static/js/app.js" defer></script>
+</head>
+<body>
+  <div class="acceso">
+    <aside class="acceso-marca">
+      {% include "_marca.html" %}
+      <div>
+        <p class="acceso-lema">Sus comprobantes, <em>clasificados</em> y en orden.</p>
+        <p>Facturas del SRI, gastos por categoría y reportes de cada contribuyente en un solo lugar.</p>
+        <ul class="acceso-puntos">
+          <li>Descarga y lee sus comprobantes electrónicos del SRI</li>
+          <li>Sugiere la categoría de cada gasto y le deja confirmar</li>
+          <li>Reportes listos para exportar a Excel, PDF y CSV</li>
+        </ul>
+      </div>
+      <figure class="clave">
+        <figcaption>Así se lee una clave de acceso del SRI (ejemplo, 49 dígitos)</figcaption>
+        <ol>
+          <li><b>03112026</b><span>Fecha</span></li>
+          <li><b>01</b><span>Tipo</span></li>
+          <li><b>1790012345001</b><span>RUC del emisor</span></li>
+          <li><b>2</b><span>Ambiente</span></li>
+          <li><b>001002</b><span>Serie</span></li>
+          <li><b>000012345</b><span>Secuencial</span></li>
+          <li><b>12345678</b><span>Código</span></li>
+          <li><b>1</b><span>Emisión</span></li>
+          <li><b>3</b><span>Verificador</span></li>
+        </ol>
+      </figure>
+    </aside>
+    <main class="acceso-form">
+      <div class="auth-caja">
+        {% block contenido %}{% endblock %}
+      </div>
+    </main>
+  </div>
+</body>
+</html>

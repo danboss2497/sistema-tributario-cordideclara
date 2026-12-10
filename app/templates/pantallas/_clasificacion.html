@@ -1,0 +1,86 @@
+<div class="tarjeta" id="clasificacion">
+  <h2>Clasificación del gasto
+    {% if clas and clas.estado in ('requiere_revision', 'revision_manual') %}<span class="etiqueta av">Requiere revisión</span>{% endif %}</h2>
+
+  {% if cola and cola.estado != 'clasificado' %}
+  <div class="alerta {{ 'error' if cola.estado == 'error' else 'info' }}">
+    <strong>{{ estados_cola.get(cola.estado, cola.estado) }}.</strong> {{ cola.mensaje }}
+  </div>
+  {% endif %}
+
+  {% if clas %}
+  <div class="datos">
+    <div><label>Categoría</label><div>{{ nombres_categoria.get(clas.categoria_id, 'Sin categoría') }}</div></div>
+    <div><label>Confianza</label><div>{{ ((clas.confianza * 100)|round|int ~ '%') if clas.confianza is not none else '—' }}</div></div>
+    <div><label>Origen</label><div>{{ origenes_ia.get(clas.origen, clas.origen) }}{% if clas.modelo %} <span class="muted">({{ clas.modelo }})</span>{% endif %}</div></div>
+    <div><label>Estado de la clasificación</label><div>{{ estados_clasificacion.get(clas.estado, clas.estado) }}</div></div>
+    <div><label>Fecha (UTC)</label><div>{{ clas.actualizado_en|fecha_hora }}</div></div>
+  </div>
+  <label>Justificación</label>
+  <p>{{ clas.justificacion or '—' }}</p>
+  {% if reparto|length > 1 %}
+  <label>Distribución por categoría</label>
+  <div class="tabla-wrap"><table>
+    <thead><tr><th>Categoría</th><th class="num">Base imponible</th><th class="num">IVA</th></tr></thead>
+    <tbody>{% for cid, base, iva in reparto %}<tr><td>{{ nombres_categoria.get(cid, 'Sin categoría') }}</td><td class="num">{{ base|dinero }}</td><td class="num">{{ iva|dinero }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% endif %}
+  {% else %}
+  <p class="muted">Este documento todavía no está clasificado.</p>
+  {% endif %}
+
+  {% if d.beneficiario %}
+  <label>Persona beneficiaria (Vivienda)</label>
+  <p>{{ d.beneficiario }}</p>
+  {% if puede_modificar %}
+  <form method="post" action="/documentos/{{ d.id }}/beneficiario" class="filtros">
+    <input type="hidden" name="csrf" value="{{ csrf_token(request) }}">
+    <div><label for="c-benef">Cambiar persona beneficiaria</label><input id="c-benef" name="beneficiario" maxlength="300" required></div>
+    <div><button class="btn sec" type="submit">Guardar beneficiaria</button></div>
+  </form>
+  {% endif %}
+  {% endif %}
+
+  {% if puede_modificar %}
+  <div class="acciones">
+    <form method="post" action="/documentos/{{ d.id }}/clasificar">
+      <input type="hidden" name="csrf" value="{{ csrf_token(request) }}">
+      {% if clas %}<input type="hidden" name="forzar" value="on">
+      {% if protegida %}<label style="display:inline;font-weight:400"><input type="checkbox" name="sobrescribir" required style="width:auto"> Reemplazar la decisión de un usuario</label>{% endif %}
+      <button class="btn sec" type="submit">Reclasificar</button>
+      {% else %}<button class="btn" type="submit">Clasificar</button>{% endif %}
+    </form>
+    {% if clas and clas.categoria_id and clas.estado == 'requiere_revision' %}
+    <form method="post" action="/documentos/{{ d.id }}/confirmar">
+      <input type="hidden" name="csrf" value="{{ csrf_token(request) }}">
+      <button class="btn" type="submit">Revisé: la categoría es correcta</button>
+    </form>
+    {% endif %}
+    {% if clas and d.estado != 'validado' %}
+    <form method="post" action="/documentos/{{ d.id }}/validar">
+      <input type="hidden" name="csrf" value="{{ csrf_token(request) }}">
+      <button class="btn sec" type="submit">Validar</button>
+    </form>
+    {% endif %}
+  </div>
+
+  <form method="post" action="/documentos/{{ d.id }}/categoria" class="filtros" style="margin-top:.8rem">
+    <input type="hidden" name="csrf" value="{{ csrf_token(request) }}">
+    <div><label for="c-cat">Corregir categoría (todo el documento)</label>
+      <select id="c-cat" name="categoria_id" required><option value="">Elija una categoría</option>{% for c in categorias_activas %}<option value="{{ c.id }}" {{ 'selected' if clas and clas.categoria_id == c.id }}>{{ c.nombre }}</option>{% endfor %}</select></div>
+    {% if d.tipo == 'factura' %}<div><label style="font-weight:400"><input type="checkbox" name="recordar" checked style="width:auto"> Recordar para este proveedor</label></div>{% endif %}
+    <div><button class="btn sec" type="submit">Guardar categoría</button></div>
+  </form>
+  {% endif %}
+
+  {% if historial %}
+  <details style="margin-top:.8rem"><summary>Historial de cambios ({{ historial|length }})</summary>
+    <div class="tabla-wrap"><table>
+      <thead><tr><th>Fecha (UTC)</th><th>Acción</th><th>Antes</th><th>Después</th><th>Origen</th><th>Usuario</th></tr></thead>
+      <tbody>{% for h in historial %}<tr><td>{{ h.fecha|fecha_hora }}</td><td>{{ h.accion }}{{ ' (un ítem)' if h.documento_item_id }}</td>
+        <td>{{ nombres_categoria.get(h.categoria_anterior_id, '—') }}</td><td>{{ nombres_categoria.get(h.categoria_nueva_id, '—') }}</td>
+        <td>{{ origenes_ia.get(h.origen_nuevo, h.origen_nuevo) }}</td><td>{{ 'N.º ' ~ h.usuario_id if h.usuario_id else '—' }}</td></tr>{% endfor %}</tbody>
+    </table></div>
+  </details>
+  {% endif %}
+</div>

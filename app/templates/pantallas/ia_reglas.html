@@ -1,0 +1,32 @@
+{% extends "pantallas/base_app.html" %}
+{% block subtitulo %}Categorías aprendidas de sus correcciones: se aplican antes de consultar a la IA.{% endblock %}
+{% block acciones %}<a class="btn sec" href="/documentos">← Volver a documentos</a>{% endblock %}
+{% block cuerpo %}
+<div class="tarjeta tabla-wrap">
+  <table>
+    <thead><tr><th>Contribuyente</th><th>Proveedor</th><th>RUC</th><th>Categoría</th><th class="num">Usos</th><th>Estado</th><th>Acciones</th></tr></thead>
+    <tbody>
+      {% for r in filas %}
+      <tr>
+        <td>{{ r.contribuyente.nombre }}</td><td>{{ r.proveedor_nombre }}</td><td>{{ r.proveedor_ruc }}</td>
+        <td>{{ r.categoria.nombre }}{% if not r.categoria.activa %} <span class="muted">(categoría inactiva: la regla no se aplica)</span>{% endif %}</td>
+        <td class="num">{{ r.usos }}</td>
+        <td><span class="etiqueta {{ 'ok' if r.activa else 'av' }}">{{ 'Activa' if r.activa else 'Desactivada' }}</span></td>
+        <td style="display:flex;gap:.4rem">
+          <form method="post" action="/ia/reglas/{{ r.id }}/{{ 'desactivar' if r.activa else 'activar' }}">
+            <input type="hidden" name="csrf" value="{{ csrf_token(request) }}">
+            <button class="btn sec" type="submit">{{ 'Desactivar' if r.activa else 'Activar' }}</button>
+          </form>
+          <form method="post" action="/ia/reglas/{{ r.id }}/eliminar" onsubmit="return confirm('¿Eliminar esta regla?');">
+            <input type="hidden" name="csrf" value="{{ csrf_token(request) }}">
+            <button class="btn peligro" type="submit">Borrar</button>
+          </form>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="7" class="vacio">Aún no hay reglas. Se crean al corregir la categoría de una factura con «Recordar para este proveedor».</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

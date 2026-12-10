@@ -1,0 +1,50 @@
+{% extends "pantallas/base_app.html" %}
+{% block subtitulo %}Parámetros del sistema, categorías e integraciones.{% endblock %}
+{% block cuerpo %}
+{% include "pantallas/_pestanas_config.html" %}
+<div class="grid g2">
+  <div class="tarjeta">
+    <h2>Token de OpenAI</h2>
+    <p>Estado: {% if tiene_token %}<span class="etiqueta ok">Token guardado (cifrado)</span>{% if token_fecha %}<span class="muted"> · {{ token_fecha.strftime('%d/%m/%Y %H:%M') }} UTC</span>{% endif %}
+      {% if token_verificado %}<span class="etiqueta ok">Verificado</span>{% else %}<span class="etiqueta av">Sin verificar: pulse «Probar conexión»</span>{% endif %}
+      {% else %}<span class="etiqueta av">Sin token</span>{% endif %}</p>
+    {% if not cifrado_ok %}<div class="alerta error">Falta la clave de cifrado del servidor (ENCRYPTION_KEY): no se puede guardar el token.</div>{% endif %}
+    <form method="post" action="/configuracion/openai" autocomplete="off">
+      <input type="hidden" name="csrf" value="{{ csrf_token(request) }}">
+      <label for="token">API key</label><input id="token" name="token" type="password" placeholder="sk-..." maxlength="320" autocomplete="off">
+      <p class="muted">Se guarda cifrada y nunca se vuelve a mostrar. Antes de usarla, verifíquela con «Probar conexión».</p>
+      <button class="btn" type="submit">Guardar</button>
+    </form>
+    <div style="display:flex;gap:.6rem;flex-wrap:wrap;margin-top:.8rem">
+      <form method="post" action="/configuracion/openai/probar"><input type="hidden" name="csrf" value="{{ csrf_token(request) }}"><button class="btn sec" type="submit">Probar conexión</button></form>
+      {% if tiene_token %}<form method="post" action="/configuracion/openai/eliminar"><input type="hidden" name="csrf" value="{{ csrf_token(request) }}"><button class="btn sec" type="submit">Eliminar token</button></form>{% endif %}
+    </div>
+  </div>
+  <div class="tarjeta">
+    <h2>Clasificación por IA</h2>
+    <p>Clave en uso: {% if ia_clave_servidor %}<span class="etiqueta ok">la del servidor (OPENAI_API_KEY del .env)</span>
+      {% elif tiene_token and token_verificado %}<span class="etiqueta ok">su token guardado</span>{% else %}<span class="etiqueta av">ninguna</span>{% endif %}</p>
+    <p>Modelo: <code>{{ ia_modelo }}</code> · Umbral de confianza: {{ ia_umbral }}%</p>
+    <p>Su consumo del mes (estimado): US$ {{ '%.4f'|format(ia_gasto) }} de {{ '%.2f'|format(ia_limite) }}</p>
+    <p class="muted">Se cambia en el archivo .env. <a href="/ia/consumo">Consumo</a> · <a href="/ia/reglas">Reglas por proveedor</a></p>
+  </div>
+  <div class="tarjeta">
+    <h2>Categorías de gasto</h2>
+    <ul class="leyenda">
+      {% for cat in categorias %}<li {% if not cat.activa %}class="muted"{% endif %}>{{ cat.nombre }}{% if not cat.activa %} (inactiva){% endif %}</li>{% endfor %}
+    </ul>
+    <p class="muted"><a href="/configuracion/parametros">Ver o editar en Parámetros</a></p>
+  </div>
+  <div class="tarjeta">
+    <h2>Parámetros tributarios</h2>
+    <label>Porcentaje de IVA predeterminado</label><input value="{{ iva.porcentaje if iva else '—' }}%" disabled>
+    <p class="muted">Los porcentajes de IVA y los valores de referencia anuales se editan en <a href="/configuracion/parametros">Parámetros</a>.</p>
+  </div>
+  <div class="tarjeta">
+    <h2>Seguridad</h2>
+    <p>Cierre de sesión por inactividad: {{ max_sesion_min }} minutos.</p>
+    <p>Bloqueo de cuenta tras {{ max_intentos }} intentos fallidos ({{ minutos_bloqueo }} minutos).</p>
+    <p>Credenciales, token y archivos subidos se guardan cifrados.</p>
+  </div>
+</div>
+{% endblock %}

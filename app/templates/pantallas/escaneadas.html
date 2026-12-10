@@ -1,0 +1,59 @@
+{% extends "pantallas/base_app.html" %}
+{% block subtitulo %}Carga, lectura y verificación de facturas escaneadas o fotografiadas.{% endblock %}
+{% block cabeza %}{% if en_marcha %}<meta http-equiv="refresh" content="4">{% endif %}{% endblock %}
+{% block cuerpo %}
+<div class="tarjeta">
+  <h2>Cargar facturas</h2>
+  {% if contribuyentes %}
+  <form method="post" action="/facturas-escaneadas" enctype="multipart/form-data">
+    <input type="hidden" name="csrf" value="{{ csrf_token(request) }}">
+    <div class="form-grid">
+      <div><label for="o-contrib">Contribuyente</label>
+        <select id="o-contrib" name="contribuyente_id" required>{% for c in contribuyentes %}<option value="{{ c.id }}" {{ 'selected' if contribuyente_id == c.id }}>{{ c.nombre }} ({{ c.identificacion }})</option>{% endfor %}</select></div>
+      <div><label for="o-archivos">Archivos PDF, JPG o PNG</label>
+        <input id="o-archivos" name="archivos" type="file" accept=".pdf,.png,.jpg,.jpeg" multiple required></div>
+    </div>
+    <p class="muted">Hasta {{ max_archivos }} archivos por lote, {{ '%g'|format(max_mb) }} MB y {{ max_paginas }} páginas cada uno.
+      Primero se lee gratis en este equipo (texto del PDF{% if hay_tesseract %} y OCR local{% endif %}).</p>
+    {% if puede_vision %}
+    <label class="casilla"><input type="checkbox" name="autorizo_ia">
+      Autorizo enviar la imagen de estas facturas a <strong>OpenAI</strong> si no se pueden leer en este equipo.</label>
+    <p class="muted">La imagen se envía completa, con los datos personales que muestre, y consume crédito,
+      unos US$ {{ '0,007' if detalle_por_defecto == 'high' else '0,001' }} por foto
+      (hoy: {{ dia_llamadas }} de {{ max_llamadas_dia }} llamadas, US$ {{ '%.4f'|format(dia_costo) }} de
+      {{ '%.2f'|format(limite_dia) }} estimados). Sin autorización, lo que no se lea se completa a mano.</p>
+    {% else %}
+    <p class="muted">Motor «local»: nada se envía a OpenAI.{% if not hay_tesseract %} No se encontró Tesseract: las fotos se completan a mano.{% endif %}</p>
+    {% endif %}
+    <button class="btn" type="submit">Subir y leer</button>
+  </form>
+  {% else %}<p class="muted">Primero registre un <a href="/contribuyentes">contribuyente</a>.</p>{% endif %}
+</div>
+
+<div class="tarjeta">
+  <h2>Archivos cargados</h2>
+  <form method="get" action="/facturas-escaneadas" class="filtros">
+    <div><label for="f-estado">Estado</label><select id="f-estado" name="estado" data-enviar-al-cambiar><option value="">Todos</option>{% for k, v in estados.items() %}<option value="{{ k }}" {{ 'selected' if estado == k }}>{{ v }}</option>{% endfor %}</select></div>
+    {% if contribuyente_id %}<input type="hidden" name="contribuyente" value="{{ contribuyente_id }}">{% endif %}
+    <div class="accion"><button class="btn sec" type="submit">Filtrar</button></div>
+  </form>
+  <div class="tabla-wrap"><table>
+    <thead><tr><th>N.º</th><th>Archivo</th><th>Contribuyente</th><th>Estado</th><th>Lectura</th><th>Número</th><th class="num">Total</th><th>Motivo</th></tr></thead>
+    <tbody>
+      {% for e in escaneos %}{% set l = lecturas[e.id] %}
+      <tr>
+        <td><a href="/facturas-escaneadas/{{ e.id }}">{{ e.id }}</a></td>
+        <td>{{ e.nombre_original }}</td>
+        <td>{{ e.contribuyente.nombre }}</td>
+        <td><span class="etiqueta {{ {'validado': 'ok', 'por_revisar': 'av', 'rechazado': 'er', 'error': 'er', 'duplicado': 'av', 'anulado': 'er'}.get(e.estado, '') }}">{{ estados.get(e.estado, e.estado) }}</span></td>
+        <td>{{ motores.get(e.motor, '—') }}</td>
+        <td>{{ l.numero or '—' }}</td>
+        <td class="num">{{ l.total or '—' }}</td>
+        <td>{{ e.motivo }}</td>
+      </tr>
+      {% else %}<tr><td colspan="8" class="vacio">Todavía no hay facturas escaneadas.</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+  {% if en_marcha %}<p class="muted">Leyendo en segundo plano; la página se actualiza sola.</p>{% endif %}
+</div>
+{% endblock %}

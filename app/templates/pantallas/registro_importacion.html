@@ -1,0 +1,39 @@
+{% extends "pantallas/base_app.html" %}
+{% block subtitulo %}{{ tipos_registro[informe.tipo] }} · {{ c.nombre }}{% endblock %}
+{% block acciones %}<a class="btn sec" href="/registro-manual?tipo={{ informe.tipo }}&contribuyente={{ c.id }}">← Volver al registro</a>{% endblock %}
+{% block cuerpo %}
+<div class="tarjeta">
+  {% if confirmado %}
+  <h2>Importación terminada</h2>
+  <p><strong>{{ informe.validos|length }}</strong> comprobante(s) creado(s) · <strong>{{ informe.rechazados|length }}</strong> rechazado(s).</p>
+  <p><a href="/documentos?origen=manual">Ver los documentos manuales</a></p>
+  {% else %}
+  <h2>Vista previa (todavía no se guardó nada)</h2>
+  <p><strong>{{ informe.validos|length }}</strong> comprobante(s) válido(s) · <strong>{{ informe.rechazados|length }}</strong> con errores.</p>
+  {% if informe.validos %}
+  <form method="post" action="/registro-manual/importar/confirmar">
+    <input type="hidden" name="csrf" value="{{ csrf_token(request) }}">
+    <input type="hidden" name="token" value="{{ informe.token }}">
+    <button class="btn" type="submit">Importar solo los {{ informe.validos|length }} válido(s)</button>
+  </form>
+  <p class="muted">La confirmación caduca en 1 hora. Lo que tiene errores no se importa.</p>
+  {% else %}<p class="muted">No hay nada que importar: corrija el archivo y vuelva a subirlo.</p>{% endif %}
+  {% endif %}
+</div>
+{% if informe.validos %}
+<div class="tarjeta tabla-wrap">
+  <h2>{{ 'Creados' if confirmado else 'Válidos' }}</h2>
+  <table><thead><tr><th>Filas</th><th>Número</th><th class="num">Total</th></tr></thead><tbody>
+    {% for r in informe.validos %}<tr><td>{{ r.filas|join(', ') }}</td><td>{{ r.numero }}</td><td class="num">{{ r.total|dinero }}</td></tr>{% endfor %}
+  </tbody></table>
+</div>
+{% endif %}
+{% if informe.rechazados %}
+<div class="tarjeta tabla-wrap">
+  <h2>Rechazados</h2>
+  <table><thead><tr><th>Fila</th><th>Número</th><th>Columna</th><th>Motivo</th></tr></thead><tbody>
+    {% for r in informe.rechazados %}{% for fila, columna, motivo in r.errores %}<tr><td>{{ fila }}</td><td>{{ r.numero }}</td><td>{{ columna }}</td><td>{{ motivo }}</td></tr>{% endfor %}{% endfor %}
+  </tbody></table>
+</div>
+{% endif %}
+{% endblock %}

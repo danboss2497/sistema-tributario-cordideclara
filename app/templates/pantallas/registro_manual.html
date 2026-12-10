@@ -1,0 +1,120 @@
+{% extends "pantallas/base_app.html" %}
+{% block subtitulo %}Ingreso manual de facturas{{ ' (venta o compra)' if permitir_compras else ' de venta' }}, notas de crédito de venta y retenciones de compra.{% endblock %}
+{% block acciones %}{% if doc %}<a class="btn sec" href="/documentos/{{ doc.id }}">← Volver al documento</a>{% elif c %}<a class="btn sec" href="#excel">Subir archivo Excel</a>{% endif %}{% endblock %}
+{% block cuerpo %}
+{% if not c %}
+<div class="tarjeta"><p>Primero cree un contribuyente activo en <a href="/contribuyentes">Contribuyentes</a>.</p></div>
+{% else %}
+{% if not doc %}
+<form method="get" action="/registro-manual" class="filtros">
+  <input type="hidden" name="tipo" value="{{ tipo }}">
+  <div><label for="r-contrib">Contribuyente activo</label><select id="r-contrib" name="contribuyente" data-enviar-al-cambiar>{% for x in contribuyentes %}<option value="{{ x.id }}" {{ 'selected' if x.id == c.id }}>{{ x.nombre }} · {{ x.identificacion }}</option>{% endfor %}</select></div>
+  <div class="accion"><button class="btn sec" type="submit">Usar</button></div>
+</form>
+<div class="pestanas">{% for k, nombre in tipos_registro.items() %}<a class="{{ 'activo' if k == tipo }}" href="/registro-manual?tipo={{ k }}&contribuyente={{ c.id }}">{{ nombre }}</a>{% endfor %}</div>
+{% endif %}
+
+{% if errores %}
+<div class="alerta error" role="alert"><strong>No se guardó. Revise:</strong>
+  <ul>{% for e in errores %}<li>{% if e.linea is not none %}Línea {{ e.linea + 1 }} · {% endif %}{{ e.campo|replace('_', ' ') }}: {{ e.mensaje }}</li>{% endfor %}</ul>
+</div>
+{% endif %}
+
+<div class="tarjeta">
+  <h2>{{ 'Editar ' if doc }}{{ tipos_registro[tipo] }}{{ ' ' ~ doc.numero if doc }} <span class="muted">· {{ c.nombre }}</span></h2>
+  <form method="post" action="{{ '/registro-manual/' ~ doc.id ~ '/editar' if doc else '/registro-manual' }}" enctype="multipart/form-data">
+    <input type="hidden" name="csrf" value="{{ csrf_token(request) }}">
+    <input type="hidden" name="tipo" value="{{ tipo }}">
+    <input type="hidden" name="contribuyente_id" value="{{ c.id }}">
+    <div class="form-grid">
+      {% if tipo == 'factura' %}
+        {% if doc %}<input type="hidden" name="operacion" value="{{ doc.operacion }}">
+        {% elif permitir_compras %}
+        <div><label for="operacion">Tipo de operación</label><select id="operacion" name="operacion">{% for k, nombre in operaciones.items() %}<option value="{{ k }}" {{ 'selected' if datos.operacion == k }}>{{ nombre }}</option>{% endfor %}</select></div>
+        {% else %}<input type="hidden" name="operacion" value="venta">{% endif %}
+      {% endif %}
+      {% if tipo != 'nota_credito' %}
+        {% set quien = 'Proveedor' if tipo == 'retencion' else ('Proveedor' if doc and doc.operacion == 'compra' else 'Cliente' if doc else 'Cliente / proveedor') %}
+        <div><label for="tipo_identificacion">Tipo de identificación</label><select id="tipo_identificacion" name="tipo_identificacion">{% for k, nombre in tipos_id.items() %}{% if tipo == 'factura' or k != 'consumidor_final' %}<option value="{{ k }}" {{ 'selected' if (datos.tipo_identificacion or 'ruc') == k }}>{{ nombre }}</option>{% endif %}{% endfor %}</select></div>
+        <div><label for="identificacion">Identificación</label><input id="identificacion" name="identificacion" value="{{ datos.identificacion or '' }}" maxlength="20"></div>
+        <div><label for="nombre">{{ quien }} (nombre o razón social)</label><input id="nombre" name="nombre" value="{{ datos.nombre or '' }}" maxlength="300"></div>
+      {% else %}
+        <div><label for="factura_id">Factura de venta que modifica</label><select id="factura_id" name="factura_id" required><option value="">Elija una factura</option>{% for f in facturas %}<option value="{{ f.id }}" {{ 'selected' if datos.factura_id == f.id|string }}>{{ f.numero }} · {{ f.fecha_emision.strftime('%d/%m/%Y') }} · {{ f.receptor_nombre }} · {{ f.total|dinero }}</option>{% endfor %}</select></div>
+        <div><label for="motivo">Motivo</label><input id="motivo" name="motivo" value="{{ datos.motivo or '' }}" maxlength="300" required></div>
+      {% endif %}
+      <div><label for="fecha">Fecha de emisión</label><input id="fecha" name="fecha" type="date" value="{{ datos.fecha or '' }}" required></div>
+      <div><label for="numero">Número</label><input id="numero" name="numero" value="{{ datos.numero or '' }}" placeholder="000-000-000000000" maxlength="17" required></div>
+      {% if tipo == 'retencion' %}
+        <div><label for="periodo_fiscal">Periodo fiscal (MM/AAAA)</label><input id="periodo_fiscal" name="periodo_fiscal" value="{{ datos.periodo_fiscal or '' }}" placeholder="MM/AAAA" maxlength="7" required></div>
+      {% endif %}
+      {% if tipo == 'factura' %}<div><label for="emisor_actividad">Actividad del proveedor (opcional, solo compras)</label><input id="emisor_actividad" name="emisor_actividad" value="{{ datos.emisor_actividad or '' }}" maxlength="200"></div>{% endif %}
+      <div><label for="clave_acceso">Clave de acceso (opcional)</label><input id="clave_acceso" name="clave_acceso" value="{{ datos.clave_acceso or '' }}" maxlength="49" inputmode="numeric"></div>
+    </div>
+
+    <h3>{{ 'Impuestos retenidos' if tipo == 'retencion' else 'Detalle (una línea por ítem o tarifa de IVA)' }}</h3>
+    <div class="tabla-wrap"><table data-lineas>
+      {% if tipo == 'retencion' %}
+      <thead><tr><th>Impuesto</th><th>Código</th><th>%</th><th>Base imponible</th><th>Valor retenido</th><th>N.º comprobante de sustento</th><th>Fecha sustento</th></tr></thead>
+      <tbody>{% for x in lineas %}<tr>
+        <td><select name="linea_impuesto" aria-label="Impuesto" style="min-width:6.5rem">{% for k, nombre in impuestos.items() %}<option value="{{ k }}" {{ 'selected' if x.impuesto == k }}>{{ nombre }}</option>{% endfor %}</select></td>
+        <td><input name="linea_codigo" value="{{ x.codigo or '' }}" maxlength="10" aria-label="Código"></td>
+        <td><input name="linea_porcentaje" value="{{ x.porcentaje or '' }}" inputmode="decimal" aria-label="Porcentaje"></td>
+        <td><input name="linea_base_imponible" value="{{ x.base_imponible or '' }}" inputmode="decimal" aria-label="Base imponible"></td>
+        <td><input name="linea_valor_retenido" value="{{ x.valor_retenido or '' }}" inputmode="decimal" aria-label="Valor retenido"></td>
+        <td><input name="linea_sustento_numero" value="{{ x.sustento_numero or '' }}" placeholder="000-000-000000000" maxlength="17" aria-label="Número del sustento"></td>
+        <td><input name="linea_sustento_fecha" type="date" value="{{ x.sustento_fecha or '' }}" aria-label="Fecha del sustento"></td>
+      </tr>{% endfor %}</tbody>
+      {% else %}
+      <thead><tr><th>Descripción</th><th>Cantidad</th><th>Base imponible (sin IVA)</th><th>Tarifa IVA %</th></tr></thead>
+      <tbody>{% for x in lineas %}<tr>
+        <td style="width:55%"><input name="linea_descripcion" value="{{ x.descripcion or '' }}" maxlength="500" aria-label="Descripción"></td>
+        <td><input name="linea_cantidad" value="{{ x.cantidad or '' }}" placeholder="1" inputmode="decimal" aria-label="Cantidad"></td>
+        <td><input name="linea_base_imponible" value="{{ x.base_imponible or '' }}" inputmode="decimal" aria-label="Base imponible"></td>
+        <td><select name="linea_tarifa_iva" aria-label="Tarifa de IVA">{% for t in tarifas %}<option value="{{ t }}" {{ 'selected' if t == (x.tarifa_iva or tarifa_predeterminada) }}>{{ t }} %</option>{% endfor %}</select></td>
+      </tr>{% endfor %}</tbody>
+      {% endif %}
+    </table></div>
+    <button class="btn sec" type="button" data-agregar-linea>+ Agregar línea</button>
+
+    {% if tipo != 'retencion' %}
+    <div class="form-grid">
+      <div><label for="iva">IVA total</label><input id="iva" name="iva" value="{{ datos.iva or '' }}" inputmode="decimal" required></div>
+      {% if tipo == 'factura' %}<div><label for="ice">ICE u otros impuestos (opcional)</label><input id="ice" name="ice" value="{{ datos.ice or '' }}" inputmode="decimal"></div>
+      <div><label for="propina">Propina o servicio (opcional)</label><input id="propina" name="propina" value="{{ datos.propina or '' }}" inputmode="decimal"></div>{% endif %}
+      <div><label for="total">Total</label><input id="total" name="total" value="{{ datos.total or '' }}" inputmode="decimal" required></div>
+    </div>
+    <p class="muted">Se comprueba que la suma de las bases + IVA (más ICE y propina, si hay) sea el total y que el IVA corresponda a las tarifas (tolerancia: 1 centavo).</p>
+    {% else %}<p class="muted">Se comprueba que el valor retenido sea base × porcentaje (tolerancia: 1 centavo). El total retenido es la suma de las líneas.</p>{% endif %}
+    {% if doc and doc.operacion == 'compra' and doc.tipo == 'factura' %}<p class="muted">Si cambia el proveedor o las líneas, la factura vuelve a «Pendiente de clasificación».</p>{% endif %}
+
+    <label for="adjunto">Archivo de respaldo (PDF o imagen, máximo {{ '%g'|format(max_adjunto) }} MB, opcional){% if doc and doc.adjunto_archivo %} — reemplaza al actual{% endif %}</label>
+    <input id="adjunto" name="adjunto" type="file" accept=".pdf,.png,.jpg,.jpeg">
+    <div class="acciones"><button class="btn" type="submit">{{ 'Guardar cambios' if doc else 'Guardar registro' }}</button></div>
+  </form>
+</div>
+
+{% if not doc %}
+<div class="tarjeta" id="excel">
+  <h2>Subir desde Excel</h2>
+  <p><a class="btn sec" href="/registro-manual/plantilla/{{ tipo }}">Descargar plantilla</a></p>
+  <p class="muted">Solo .xlsx, máximo {{ '%g'|format(max_excel) }} MB y {{ max_filas }} filas. Primero verá una vista previa; nada se guarda hasta confirmar.</p>
+  <form method="post" action="/registro-manual/importar" enctype="multipart/form-data">
+    <input type="hidden" name="csrf" value="{{ csrf_token(request) }}">
+    <input type="hidden" name="tipo" value="{{ tipo }}">
+    <input type="hidden" name="contribuyente_id" value="{{ c.id }}">
+    <input type="file" name="archivo" accept=".xlsx" required aria-label="Archivo Excel">
+    <div class="acciones"><button class="btn" type="submit">Revisar archivo</button></div>
+  </form>
+</div>
+
+<div class="tarjeta tabla-wrap">
+  <h2>Registros manuales recientes</h2>
+  <table><thead><tr><th>Fecha</th><th>Número</th><th>Operación</th><th>Cliente / proveedor</th><th class="num">Total</th><th>Estado</th><th>Origen</th></tr></thead><tbody>
+    {% for d in recientes %}<tr><td>{{ d.fecha_emision.strftime('%Y-%m-%d') }}</td><td><a href="/documentos/{{ d.id }}">{{ d.numero }}</a></td><td>{{ operaciones[d.operacion] }}</td><td>{{ d.contraparte }}</td><td class="num">{{ d.importe_firmado|dinero }}</td>
+      <td>{% if d.anulado_en %}<span class="etiqueta er">Anulado</span>{% else %}<span class="etiqueta">Vigente</span>{% endif %}</td><td>Manual</td></tr>
+    {% else %}<tr><td colspan="7" class="vacio">Todavía no hay registros manuales de este tipo.</td></tr>{% endfor %}
+  </tbody></table>
+</div>
+{% endif %}
+{% endif %}
+{% endblock %}

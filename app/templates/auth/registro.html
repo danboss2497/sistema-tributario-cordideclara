@@ -1,0 +1,24 @@
+{% extends "auth/base_auth.html" %}
+{% block titulo %}Crear cuenta{% endblock %}
+{% block contenido %}
+<h1>Crear cuenta</h1>
+<p class="muted">Regístrese con su correo electrónico.</p>
+<form method="post" action="/registro" novalidate>
+  <input type="hidden" name="csrf" value="{{ csrf_token(request) }}">
+  <label for="nombre">Nombre completo</label>
+  <input id="nombre" name="nombre" autocomplete="name" value="{{ valores.nombre or '' }}" class="{{ 'invalido' if errores.nombre }}" required>
+  {% if errores.nombre %}<div class="campo-error">{{ errores.nombre }}</div>{% endif %}
+  <label for="correo">Correo electrónico</label>
+  <input id="correo" name="correo" type="email" autocomplete="username" value="{{ valores.correo or '' }}" class="{{ 'invalido' if errores.correo }}" required>
+  {% if errores.correo %}<div class="campo-error">{{ errores.correo }}</div>{% endif %}
+  <label for="contrasena">Contraseña</label>
+  <input id="contrasena" name="contrasena" type="password" autocomplete="new-password" class="{{ 'invalido' if errores.contrasena }}" required>
+  <div class="muted">Mínimo 8 caracteres, con letras y números.</div>
+  {% if errores.contrasena %}<div class="campo-error">{{ errores.contrasena }}</div>{% endif %}
+  <label for="confirmar">Confirmar contraseña</label>
+  <input id="confirmar" name="confirmar" type="password" autocomplete="new-password" class="{{ 'invalido' if errores.confirmar }}" required>
+  {% if errores.confirmar %}<div class="campo-error">{{ errores.confirmar }}</div>{% endif %}
+  <button class="btn block" type="submit">Crear cuenta</button>
+</form>
+<div class="auth-pie">¿Ya tiene cuenta? <a href="/login">Inicie sesión</a></div>
+{% endblock %}

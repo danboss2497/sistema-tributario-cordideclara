@@ -1,0 +1,19 @@
+.venv/
+__pycache__/
+*.pyc
+data/*.db
+.env
+.pytest_cache/
+respaldos/
+data/archivos/
+data/*.db-wal
+data/*.db-shm
+diagnostico_sri/
+ejemplos_ocr/
+.coverage*
+htmlcov/
+
+# Capturas y artefactos de pruebas de interfaz
+tests/ui/artefactos/
+.coverage
+

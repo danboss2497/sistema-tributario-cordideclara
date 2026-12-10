@@ -1,0 +1,31 @@
+{
+  "url_login": "https://srienlinea.sri.gob.ec/sri-en-linea/contribuyente/perfil",
+  "url_recibidos": "https://srienlinea.sri.gob.ec/tuportal-internet/accederAplicacion.jspa?redireccion=57&idGrupo=55",
+  "url_login_patron": "auth/realms",
+  "login_usuario": "#usuario",
+  "login_clave": "#password",
+  "login_boton": "#kc-login",
+  "login_exito": "#mainMenu, a:has-text('Cerrar sesión'), a:has-text('Salir')",
+  "login_error": "#kc-error-message, .alert-error, .kc-feedback-text",
+  "captcha": "iframe[src*='recaptcha'][src*='bframe'], iframe[src*='recaptcha'][src*='anchor']:not([src*='size=invisible']), #captcha, .captcha, iframe[src*='hcaptcha']",
+  "captcha_rechazado": ":text('Captcha incorrecta'), :text('No se pudo validar el captcha')",
+  "consulta_anio": "select[id$='ano']",
+  "consulta_mes": "select[id$='mes']",
+  "consulta_dia": "select[id$='dia']",
+  "consulta_tipo": "select[id$='cmbTipoComprobante']",
+  "consulta_buscar": "button[id$='btnBuscar'], button:has-text('Consultar')",
+  "etiquetas_tipo": {
+    "compras": "Factura",
+    "retenciones": "Comprobante de Retención",
+    "notas_credito": "Notas de Crédito"
+  },
+  "mes_por": "valor",
+  "dia_todos": "0",
+  "res_filas": "tbody[id$='tablaCompRecibidos_data'] > tr:not(.ui-datatable-empty-message)",
+  "res_vacio": ".ui-datatable-empty-message, :text('No existen datos')",
+  "res_clave": "td",
+  "res_fecha": "td:nth-child(6)",
+  "res_xml": "a[id$='lnkXml']",
+  "res_pdf": "a[id$='lnkPdf']",
+  "res_siguiente": ".ui-paginator-next:not(.ui-state-disabled)"
+}

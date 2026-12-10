@@ -1,0 +1,25 @@
+{% extends "pantallas/base_app.html" %}
+{% block subtitulo %}Registro de quién hizo qué y cuándo. Solo se agrega; no se modifica ni se borra.{% endblock %}
+{% block cuerpo %}
+{% include "pantallas/_pestanas_config.html" %}
+<form method="get" action="/configuracion/auditoria" class="filtros">
+  <div><label for="accion">Filtrar por acción (empieza con)</label><input id="accion" name="accion" value="{{ accion }}" placeholder="ej. contribuyente"></div>
+  <div class="accion"><button class="btn sec" type="submit">Filtrar</button></div>
+</form>
+<div class="tarjeta tabla-wrap">
+  <table>
+    <thead><tr><th>Fecha (UTC)</th><th>Usuario</th><th>Acción</th><th>Entidad</th><th>Detalle</th><th>IP</th></tr></thead>
+    <tbody>
+    {% for f in filas %}
+      <tr><td>{{ f.fecha.strftime('%d/%m/%Y %H:%M:%S') }}</td><td>{{ nombres.get(f.usuario_id, '—') }}</td><td>{{ f.accion }}</td>
+        <td>{{ f.entidad }}{% if f.entidad_id %} #{{ f.entidad_id }}{% endif %}</td><td>{{ f.detalle }}</td><td>{{ f.ip or '' }}</td></tr>
+    {% else %}
+      <tr><td colspan="6" class="vacio">Sin registros.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+<p class="muted">{{ total }} registros · página {{ pagina }}
+  {% if pagina > 1 %}· <a href="?pagina={{ pagina - 1 }}&accion={{ accion|urlencode }}">Anterior</a>{% endif %}
+  {% if hay_mas %}· <a href="?pagina={{ pagina + 1 }}&accion={{ accion|urlencode }}">Siguiente</a>{% endif %}</p>
+{% endblock %}

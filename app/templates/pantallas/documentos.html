@@ -1,0 +1,65 @@
+{% extends "pantallas/base_app.html" %}
+{% block subtitulo %}Comprobantes del contribuyente y su estado de revisión.{% endblock %}
+{% block acciones %}{% if puede_modificar %}
+<form method="post" action="/ia/clasificar-pendientes" style="display:inline">
+  <input type="hidden" name="csrf" value="{{ csrf_token(request) }}">
+  <input type="hidden" name="contribuyente_id" value="{{ f.contribuyente_id or '' }}">
+  <button class="btn" type="submit">Clasificar pendientes</button>
+</form>
+<a class="btn sec" href="/ia/reglas">Reglas</a> <a class="btn sec" href="/ia/consumo">Consumo IA</a>
+{% endif %}{% endblock %}
+{% block cuerpo %}
+<div class="tarjeta">
+  <form method="get" action="/documentos" class="filtros">
+    <div class="ancho"><label for="f-q">Buscar</label><input id="f-q" name="q" value="{{ f.q }}" maxlength="100" placeholder="RUC, razón social, número o clave de acceso"></div>
+    <div><label for="f-tipo">Tipo</label><select id="f-tipo" name="tipo"><option value="">Todos</option>{% for k, v in tipos.items() %}<option value="{{ k }}" {{ 'selected' if f.tipo == k }}>{{ v }}</option>{% endfor %}</select></div>
+    <div><label for="f-cat">Categoría</label><select id="f-cat" name="categoria"><option value="">Todas</option>{% for c in categorias %}<option value="{{ c.id }}" {{ 'selected' if f.categoria_id == c.id }}>{{ c.nombre }}</option>{% endfor %}</select></div>
+    <div><label for="f-estado">Estado</label><select id="f-estado" name="estado"><option value="">Todos</option>{% for k, v in estados.items() %}<option value="{{ k }}" {{ 'selected' if f.estado == k }}>{{ v }}</option>{% endfor %}</select></div>
+    <div><label for="f-origen">Origen</label><select id="f-origen" name="origen"><option value="">Todos</option>{% for k, v in origenes.items() %}<option value="{{ k }}" {{ 'selected' if f.origen == k }}>{{ v }}</option>{% endfor %}</select></div>
+    <div><label for="f-desde">Desde</label><input id="f-desde" name="desde" type="date" value="{{ f.desde or '' }}"></div>
+    <div><label for="f-hasta">Hasta</label><input id="f-hasta" name="hasta" type="date" value="{{ f.hasta or '' }}"></div>
+    {% if contribuyentes|length > 1 %}
+    <div><label for="f-contrib">Contribuyente</label><select id="f-contrib" name="contribuyente"><option value="">Todos</option>{% for c in contribuyentes %}<option value="{{ c.id }}" {{ 'selected' if f.contribuyente_id == c.id }}>{{ c.nombre }}</option>{% endfor %}</select></div>
+    {% endif %}
+    <div class="accion"><button class="btn" type="submit">Filtrar</button></div>
+  </form>
+  <div class="tabla-wrap">
+  <table>
+    <thead><tr>{% if puede_modificar %}<th>Sel.</th>{% endif %}<th>Fecha</th><th>Tipo</th><th>Número</th><th>Proveedor / cliente</th><th>Categoría</th><th class="num">Total</th><th>Estado</th><th>Origen</th></tr></thead>
+    <tbody>
+      {% for d in docs %}
+      {% set cl = clasificaciones.get(d.id) %}{% set co = colas.get(d.id) %}
+      <tr>
+        {% if puede_modificar %}<td>{% if d.operacion == 'compra' and d.tipo != 'retencion' and not d.anulado_en %}<input type="checkbox" name="documento_ids" value="{{ d.id }}" form="masivo" style="width:auto" aria-label="Seleccionar {{ d.numero }}">{% endif %}</td>{% endif %}
+        <td class="fijo">{{ d.fecha_emision.strftime('%Y-%m-%d') }}</td>
+        <td>{{ tipos.get(d.tipo, d.tipo) }}</td>
+        <td class="fijo"><a href="/documentos/{{ d.id }}">{{ d.numero }}</a></td>
+        <td>{{ d.contraparte }}</td>
+        <td>{% if d.categoria %}<span class="etiqueta categoria">{{ d.categoria.nombre }}</span>{% if d.id in mixtas %} <span class="muted">(mixta)</span>{% endif %}{% else %}—{% endif %}
+          {% if cl %}<span class="meta">{{ origenes_ia.get(cl.origen, cl.origen) }}{% if cl.confianza is not none %} · {{ (cl.confianza * 100)|round|int }}%{% endif %}</span>{% endif %}
+          {% if co and co.estado != 'clasificado' %}<br><span class="etiqueta {{ 'er' if co.estado == 'error' else 'av' }}" title="{{ co.mensaje }}">IA: {{ estados_cola.get(co.estado, co.estado) }}</span>{% endif %}</td>
+        <td class="num">{{ d.importe_firmado|dinero }}</td>
+        <td>{% if d.anulado_en %}<span class="etiqueta er">Anulado</span>{% else %}<span class="etiqueta {{ clases_estado.get(d.estado, '') }}">{{ estados.get(d.estado, d.estado) }}</span>{% endif %}</td>
+        <td>{{ origenes.get(d.origen, d.origen) }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="9" class="vacio">{% if f.q or f.tipo or f.estado or f.origen or f.categoria_id or f.desde or f.hasta %}Ningún documento coincide con los filtros.{% else %}Aún no hay documentos. Importe comprobantes desde <a href="/sincronizacion-sri">Sincronización SRI</a> suba <a href="/facturas-escaneadas">facturas escaneadas</a> o ingréselos en <a href="/registro-manual">Registro manual</a>.{% endif %}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% if puede_modificar and docs %}
+  <form id="masivo" method="post" action="/ia/reclasificar-masivo" class="filtros" style="margin-top:.8rem"
+        onsubmit="return confirm('¿Asignar esa categoría a todos los documentos seleccionados?');">
+    <input type="hidden" name="csrf" value="{{ csrf_token(request) }}">
+    <div><label for="m-cat">Reclasificar los seleccionados</label><select id="m-cat" name="categoria_id" required><option value="">Elija una categoría</option>{% for c in categorias_activas %}<option value="{{ c.id }}">{{ c.nombre }}</option>{% endfor %}</select></div>
+    <div class="accion"><button class="btn sec" type="submit">Asignar categoría</button></div>
+  </form>
+  {% endif %}
+  <p class="muted">{{ total }} documento(s){% if paginas > 1 %} · Página {{ f.pagina }} de {{ paginas }}{% endif %}
+  {% if paginas > 1 %}
+    {% if f.pagina > 1 %}· <a href="/documentos?{{ (filtros_url | urlencode_dict) }}pagina={{ f.pagina - 1 }}">← Anterior</a>{% endif %}
+    {% if f.pagina < paginas %}· <a href="/documentos?{{ (filtros_url | urlencode_dict) }}pagina={{ f.pagina + 1 }}">Siguiente →</a>{% endif %}
+  {% endif %}</p>
+</div>
+{% endblock %}
