@@ -1,7 +1,7 @@
 {% extends "pantallas/base_app.html" %}
 {% block subtitulo %}Detalle del comprobante y sus archivos originales.{% endblock %}
 {% block cabeza %}{% if en_marcha %}<meta http-equiv="refresh" content="3">{% endif %}{% endblock %}
-{% block acciones %}<a class="btn btn-outline-secondary" href="/documentos">← Volver a documentos</a>{% endblock %}
+{% block acciones %}<a class="btn btn-outline-secondary" href="/documentos"><i class="bi bi-arrow-left" aria-hidden="true"></i>Volver a documentos</a>{% endblock %}
 {% block cuerpo %}
 <div class="card card-body">
   <h2>{{ tipos.get(d.tipo, d.tipo) }} {{ d.numero }}
@@ -13,8 +13,8 @@
     <div><label>Emisor</label><div>{{ d.emisor_razon_social }}<br><span class="muted">RUC {{ d.emisor_ruc }}</span></div></div>
     <div><label>Receptor</label><div>{{ d.receptor_nombre or '—' }}<br><span class="muted">{{ d.receptor_identificacion or '' }}</span></div></div>
     <div><label>Contribuyente</label><div>{{ d.contribuyente.nombre }}<br><span class="muted">{{ 'Compra' if d.operacion == 'compra' else 'Venta' }}{{ ' (retención recibida)' if d.tipo == 'retencion' and d.operacion == 'venta' }} · origen {{ origenes.get(d.origen, d.origen) }}</span></div></div>
-    <div><label>Clave de acceso</label><div>{{ d.clave_acceso or '—' }}</div></div>
-    <div><label>Autorización</label><div>{{ d.numero_autorizacion or '—' }}{% if d.fecha_autorizacion %}<br><span class="muted">{{ d.fecha_autorizacion|fecha_hora }}</span>{% endif %}</div></div>
+    <div class="ancho-doble"><label>Clave de acceso</label><div>{% if d.clave_acceso %}<span class="clave-acceso">{{ d.clave_acceso }}</span> <button type="button" class="btn btn-ghost btn-sm copiar" data-copiar="{{ d.clave_acceso }}" aria-label="Copiar la clave de acceso" title="Copiar"><i class="bi bi-copy" aria-hidden="true"></i></button>{% else %}—{% endif %}</div></div>
+    <div><label>Autorización</label><div><span class="clave-acceso">{{ d.numero_autorizacion or '—' }}</span>{% if d.fecha_autorizacion %}<br><span class="muted">{{ d.fecha_autorizacion|fecha_hora }}</span>{% endif %}</div></div>
     {% if d.emisor_actividad %}<div><label>Actividad del emisor</label><div>{{ d.emisor_actividad }}</div></div>{% endif %}
     {% if d.forma_pago %}<div><label>Forma de pago</label><div>{{ d.forma_pago }}</div></div>{% endif %}
     {% if escaneo_id %}<div><label>Escaneo</label><div><a href="/facturas-escaneadas/{{ escaneo_id }}">Ver el documento escaneado</a></div></div>{% endif %}
@@ -74,9 +74,9 @@
           {% if fi %}<br><span class="muted">{{ origenes_ia.get(fi.origen, fi.origen) }}{% if fi.confianza is not none %} · {{ (fi.confianza * 100)|round|int }}%{% endif %}</span>
             {% if fi.requiere_revision %}<span class="etiqueta av" title="{{ fi.justificacion }}">Revisar</span>{% endif %}{% endif %}
           {% if puede_modificar %}
-          <form method="post" action="/documentos/{{ d.id }}/items/{{ i.id }}/categoria" style="display:flex;gap:.4rem;margin-top:.3rem">
+          <form method="post" action="/documentos/{{ d.id }}/items/{{ i.id }}/categoria" class="en-linea">
             <input type="hidden" name="csrf" value="{{ csrf_token(request) }}">
-            <select name="categoria_id" required aria-label="Categoría del ítem" style="width:auto">{% for c in categorias_activas %}<option value="{{ c.id }}" {{ 'selected' if i.categoria_id == c.id }}>{{ c.nombre }}</option>{% endfor %}</select>
+            <select name="categoria_id" required aria-label="Categoría del ítem">{% for c in categorias_activas %}<option value="{{ c.id }}" {{ 'selected' if i.categoria_id == c.id }}>{{ c.nombre }}</option>{% endfor %}</select>
             <button class="btn btn-outline-secondary" type="submit">Cambiar</button>
           </form>
           {% endif %}
@@ -90,7 +90,7 @@
 {% if d.origen == 'manual' and puede_modificar and not d.anulado_en %}
 <div class="card card-body">
   <h2>Registro manual</h2>
-  <a class="btn btn-primary" href="/registro-manual/{{ d.id }}/editar">Editar</a>
+  <a class="btn btn-primary" href="/registro-manual/{{ d.id }}/editar"><i class="bi bi-pencil" aria-hidden="true"></i>Editar</a>
   <form method="post" action="/registro-manual/{{ d.id }}/adjunto" enctype="multipart/form-data" style="margin-top:.8rem">
     <input type="hidden" name="csrf" value="{{ csrf_token(request) }}">
     <label for="adjunto">{{ 'Reemplazar' if d.adjunto_archivo else 'Adjuntar' }} archivo de respaldo (PDF o imagen)</label>
@@ -119,10 +119,12 @@
 {% endif %}
 
 <div class="card card-body">
-  <h2>Archivos originales (cifrados en el servidor)</h2>
-  {% if d.adjunto_archivo %}<a class="btn btn-outline-secondary" href="/documentos/{{ d.id }}/adjunto">Descargar respaldo ({{ d.adjunto_tipo|upper }})</a>{% endif %}
-  {% if d.xml_archivo %}<a class="btn btn-outline-secondary" href="/documentos/{{ d.id }}/archivo/xml">Descargar XML</a>{% endif %}
-  {% if d.ride_archivo %}<a class="btn btn-outline-secondary" href="/documentos/{{ d.id }}/archivo/ride">Descargar RIDE (PDF)</a>{% endif %}
+  <h2>Archivos originales <span class="etiqueta"><i class="bi bi-shield-lock" aria-hidden="true"></i>cifrados en el servidor</span></h2>
+  <div class="d-flex flex-wrap gap-2">
+  {% if d.adjunto_archivo %}<a class="btn btn-outline-secondary" href="/documentos/{{ d.id }}/adjunto"><i class="bi bi-paperclip" aria-hidden="true"></i>Descargar respaldo ({{ d.adjunto_tipo|upper }})</a>{% endif %}
+  {% if d.xml_archivo %}<a class="btn btn-outline-secondary" href="/documentos/{{ d.id }}/archivo/xml"><i class="bi bi-filetype-xml" aria-hidden="true"></i>Descargar XML</a>{% endif %}
+  {% if d.ride_archivo %}<a class="btn btn-outline-secondary" href="/documentos/{{ d.id }}/archivo/ride"><i class="bi bi-file-earmark-pdf" aria-hidden="true"></i>Descargar RIDE (PDF)</a>{% endif %}
+  </div>
   {% if not d.xml_archivo and not d.ride_archivo and not d.adjunto_archivo %}<p class="muted">Este documento no tiene archivos originales.</p>{% endif %}
   {% if puede_modificar and d.origen == 'manual' %}
   <form method="post" action="/documentos/{{ d.id }}/eliminar" style="margin-top:1rem" data-confirmar="¿Eliminar este documento? Se conserva en la bitácora (borrado lógico)." data-peligro>

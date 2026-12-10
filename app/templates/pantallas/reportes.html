@@ -14,24 +14,26 @@
     <div><label for="r-origen">Origen</label><select id="r-origen" name="origen"><option value="">Todos</option>{% for k, v in origenes.items() %}<option value="{{ k }}" {{ 'selected' if f.origen == k }}>{{ v }}</option>{% endfor %}</select></div>
     <div class="accion"><button class="btn btn-primary" type="submit">Ver</button></div>
   </form>
-  <p class="acciones">Exportar:
-    <a class="btn btn-outline-secondary" href="/reportes/exportar/xlsx?{{ parametros }}">Excel</a>
-    <a class="btn btn-outline-secondary" href="/reportes/exportar/pdf?{{ parametros }}">PDF</a>
-    <a class="btn btn-outline-secondary" href="/reportes/exportar/csv?{{ parametros }}">CSV</a>
-  </p>
+  <div class="exportar"><span class="muted">Exportar este reporte</span>
+    <div class="btn-group" role="group" aria-label="Exportar">
+    <a class="btn btn-outline-secondary" href="/reportes/exportar/xlsx?{{ parametros }}"><i class="bi bi-file-earmark-spreadsheet" aria-hidden="true"></i>Excel</a>
+    <a class="btn btn-outline-secondary" href="/reportes/exportar/pdf?{{ parametros }}"><i class="bi bi-file-earmark-pdf" aria-hidden="true"></i>PDF</a>
+    <a class="btn btn-outline-secondary" href="/reportes/exportar/csv?{{ parametros }}"><i class="bi bi-filetype-csv" aria-hidden="true"></i>CSV</a>
+    </div>
+  </div>
 </div>
-<h2>{{ reporte.titulo }}</h2>
-<p class="muted">{{ reporte.subtitulo }}</p>
+<div class="titulo-reporte"><h2>{{ reporte.titulo }}</h2>
+<p class="muted">{{ reporte.subtitulo }}</p></div>
 {% for s in reporte.secciones %}
 <div class="card card-body">
   <h2>{{ s.titulo }}</h2>
   {% if s.filas %}
-  <div class="tabla-wrap"><table>
+  <div class="tabla-wrap{{ ' tabla-larga' if s.filas|length > 25 }}"{% if s.filas|length > 25 %} tabindex="0" role="region" aria-label="{{ s.titulo }} (desplazable)"{% endif %}><table>
     <thead><tr>{% for nombre, clase in s.columnas %}<th class="{{ 'num' if clase != 'texto' }}">{{ nombre }}</th>{% endfor %}</tr></thead>
     <tbody>
       {% for fila in s.filas %}
       {% set enlace = s.enlaces[loop.index0] if s.enlaces else none %}
-      <tr>{% for valor in fila %}{% set nombre, clase = s.columnas[loop.index0] %}<td class="{{ 'num' if clase != 'texto' }}">
+      <tr>{% for valor in fila %}{% set nombre, clase = s.columnas[loop.index0] %}<td class="{{ 'num' if clase != 'texto' }}{{ ' fijo' if nombre in ('Fecha', 'Número', 'Mes') }}">
         {%- if clase == 'dinero' %}{{ valor|dinero }}{% elif clase == 'porcentaje' %}{{ valor|porcentaje }}
         {%- elif enlace and nombre in ('Número', 'Archivo') and (puede_modificar or enlace.startswith('/documentos/')) %}<a href="{{ enlace }}">{{ valor }}</a>
         {%- else %}{{ '' if valor is none else valor }}{% endif %}</td>{% endfor %}</tr>

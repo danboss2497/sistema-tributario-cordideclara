@@ -451,6 +451,7 @@ def test_solo_una_programacion_activa_por_contribuyente_y_tipo_y_se_puede_pausar
         with pytest.raises(programacion.ProgramacionInvalida, match="Ya existe"):
             programacion.crear(db, cont, uid, "compras", "mensual", "04:00")
         programacion.crear(db, cont, uid, "retenciones", "mensual", "04:00")        # otro tipo: permitido
+        db.commit()                         # sin esto la prueba dependía de programaciones dejadas por otras pruebas
     r = enviar(c, f"/sincronizacion-sri/programaciones/{pid}/pausar")
     assert "Programación pausada" in c.get(r.headers["location"]).text
     with SessionLocal() as db:

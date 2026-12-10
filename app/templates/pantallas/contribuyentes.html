@@ -1,28 +1,29 @@
 {% extends "pantallas/base_app.html" %}
 {% block subtitulo %}Contribuyentes administrados por el usuario.{% endblock %}
-{% block acciones %}{% if puede_modificar %}<a class="btn btn-primary" href="/contribuyentes/nuevo">+ Nuevo contribuyente</a>{% endif %}{% endblock %}
+{% block acciones %}{% if puede_modificar %}<a class="btn btn-primary" href="/contribuyentes/nuevo"><i class="bi bi-person-plus" aria-hidden="true"></i>Nuevo contribuyente</a>{% endif %}{% endblock %}
 {% block cuerpo %}
 <div class="card card-body tabla-wrap">
   <table>
-    <thead><tr><th>RUC / Cédula</th><th>Nombres o razón social</th><th>Tipo</th><th>Credenciales SRI</th><th>Estado</th><th></th></tr></thead>
+    <thead><tr><th>Nombres o razón social</th><th>RUC / Cédula</th><th>Tipo</th><th>Credenciales SRI</th><th>Estado</th>{% if puede_modificar %}<th><span class="solo-lector">Acciones</span></th>{% endif %}</tr></thead>
     <tbody>
       {% for c, (est_txt, est_cls) in filas %}
+      {% set partes = c.nombre.split() %}
       <tr>
-        <td>{{ c.identificacion }}</td>
-        <td>{{ c.nombre }}</td>
+        <td><div class="persona"><span class="avatar" aria-hidden="true">{{ (partes[0][:1] ~ (partes[1][:1] if partes|length > 1 else ''))|upper }}</span><strong>{{ c.nombre }}</strong></div></td>
+        <td class="fijo mono">{{ c.identificacion }}</td>
         <td>{{ tipos.get(c.tipo, c.tipo) }}</td>
         <td><span class="etiqueta {{ est_cls }}">{{ est_txt }}</span></td>
         <td><span class="etiqueta {{ 'ok' if c.activo }}">{{ 'Activo' if c.activo else 'Inactivo' }}</span></td>
-        <td>{% if puede_modificar %}<a class="btn btn-outline-secondary" href="/contribuyentes/{{ c.id }}/editar">Editar</a>{% endif %}</td>
+        {% if puede_modificar %}<td class="text-end"><a class="btn btn-outline-secondary" href="/contribuyentes/{{ c.id }}/editar"><i class="bi bi-pencil" aria-hidden="true"></i>Editar</a></td>{% endif %}
       </tr>
       {% else %}
       <tr><td colspan="6" class="vacio">
-        {% if puede_modificar %}Aún no hay contribuyentes. Use «+ Nuevo contribuyente» para registrar el primero.
+        {% if puede_modificar %}Aún no hay contribuyentes. Use «Nuevo contribuyente» para registrar el primero.
         {% else %}No hay contribuyentes asociados a su correo.{% endif %}
       </td></tr>
       {% endfor %}
     </tbody>
   </table>
 </div>
-{% if not puede_modificar %}<p class="muted">Su rol es de solo consulta: puede ver la información pero no modificarla.</p>{% endif %}
+{% if not puede_modificar %}<div class="alert alert-info"><div>Su rol es de solo consulta: puede ver la información pero no modificarla.</div></div>{% endif %}
 {% endblock %}

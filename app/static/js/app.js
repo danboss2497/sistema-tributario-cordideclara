@@ -207,6 +207,48 @@
       });
     });
 
+    // Zonas para arrastrar archivos: envuelven cada input[type=file] (sin JavaScript queda el control nativo)
+    cada("input[type=file]", function (entrada) {
+      if (entrada.closest(".zona-carga")) { return; }
+      var zona = document.createElement("div");
+      zona.className = "zona-carga";
+      var tipos = (entrada.getAttribute("accept") || "").replace(/\./g, "").toUpperCase().split(",").join(", ");
+      zona.innerHTML = '<i class="bi bi-cloud-arrow-up" aria-hidden="true"></i><span class="zona-titulo"></span><span class="zona-detalle"></span>';
+      zona.querySelector(".zona-titulo").textContent = entrada.multiple ? "Arrastre los archivos aquí o haga clic para elegirlos" : "Arrastre el archivo aquí o haga clic para elegirlo";
+      zona.querySelector(".zona-detalle").textContent = tipos ? "Formatos: " + tipos : "";
+      entrada.parentNode.insertBefore(zona, entrada);
+      zona.appendChild(entrada);
+      var detalle = zona.querySelector(".zona-detalle"), original = detalle.textContent;
+      entrada.addEventListener("change", function () {
+        var n = entrada.files ? entrada.files.length : 0;
+        zona.classList.toggle("con-archivos", n > 0);
+        detalle.textContent = n === 0 ? original : n === 1 ? entrada.files[0].name : n + " archivos: " +
+          Array.prototype.slice.call(entrada.files, 0, 3).map(function (a) { return a.name; }).join(", ") + (n > 3 ? "…" : "");
+      });
+      ["dragenter", "dragover"].forEach(function (ev) { zona.addEventListener(ev, function () { zona.classList.add("encima"); }); });
+      ["dragleave", "drop"].forEach(function (ev) { zona.addEventListener(ev, function () { zona.classList.remove("encima"); }); });
+    });
+
+    // Selección múltiple en tablas: «seleccionar todos» y contador visible
+    cada("[data-seleccionar-todo]", function (todo) {
+      var nombre = todo.getAttribute("data-seleccionar-todo");
+      var casillas = function () { return document.querySelectorAll("input[type=checkbox][name='" + nombre + "']"); };
+      var contador = document.querySelector("[data-contador-sel='" + nombre + "']");
+      var actualizar = function () {
+        var total = casillas().length, marcadas = 0;
+        casillas().forEach(function (c) { if (c.checked) { marcadas++; } });
+        todo.checked = total > 0 && marcadas === total;
+        todo.indeterminate = marcadas > 0 && marcadas < total;
+        if (contador) { contador.textContent = marcadas ? "· " + marcadas + (marcadas === 1 ? " seleccionado" : " seleccionados") : ""; }
+      };
+      todo.addEventListener("change", function () {
+        casillas().forEach(function (c) { c.checked = todo.checked; });
+        actualizar();
+      });
+      casillas().forEach(function (c) { c.addEventListener("change", actualizar); });
+      actualizar();
+    });
+
     // Selectores que filtran al cambiar
     cada("[data-enviar-al-cambiar]", function (c) {
       c.addEventListener("change", function () { document.body.classList.add("cargando"); c.form.submit(); });

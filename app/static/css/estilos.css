@@ -1,5 +1,5 @@
-/* CordiDeclara Â· tema sobre Bootstrap 5.3
-   Marca: PÃ¡ramo #0b3437 (superficie de marca), Laguna #0f6b66 (acciÃ³n), MaÃ­z #e3b649 (Ãºnico acento, nunca texto
+/* CordiDeclara · tema sobre Bootstrap 5.3
+   Marca: Páramo #0b3437 (superficie de marca), Laguna #0f6b66 (acción), Maíz #e3b649 (único acento, nunca texto
    sobre blanco). Los valores salen de app/marca.py; tests/unit/test_marca.py comprueba que coinciden y que cada par
    de texto y fondo cumple WCAG AA. Todo se sirve desde este servidor: sin CDN ni fuentes externas. */
 
@@ -13,7 +13,7 @@
 @font-face{font-family:"IBM Plex Mono";font-weight:400;font-display:swap;src:url("../fonts/ibm-plex-mono-latin-400-normal.woff2") format("woff2")}
 @font-face{font-family:"IBM Plex Mono";font-weight:500;font-display:swap;src:url("../fonts/ibm-plex-mono-latin-500-normal.woff2") format("woff2")}
 
-/* 2. Tokens de marca y su traducciÃ³n a Bootstrap */
+/* 2. Tokens de marca y su traducción a Bootstrap */
 :root,[data-bs-theme=light]{
   --paramo:#0b3437; --laguna:#0f6b66; --laguna-fuerte:#0b5551; --laguna-suave:#e4f1ef; --maiz:#e3b649;
   --fondo:#f4f7f6; --superficie:#ffffff; --superficie-2:#f8faf9; --texto:#14201f; --texto-2:#55696a;
@@ -100,6 +100,13 @@ legend{float:left;width:100%;font-family:var(--fuente-titulo);font-weight:600;fo
 legend+*{clear:both}
 .form-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(220px,100%),1fr));gap:0 1rem;align-items:start}
 .form-grid>*{min-width:0}
+.pie-form{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:1.25rem;padding-top:1rem;border-top:1px solid var(--linea-suave)}
+input.corto{max-width:240px}
+.zona-peligro{border-color:color-mix(in srgb,var(--error) 35%,var(--linea))}
+.zona-peligro h2{color:var(--error)}
+.zona-peligro hr{border-color:var(--linea);opacity:1;margin:1.25rem 0}
+h2>.bi{color:var(--laguna);margin-right:.125rem}
+.zona-peligro h2>.bi{color:var(--error)}
 .filtros{display:flex;gap:.75rem;flex-wrap:wrap;align-items:flex-end;margin-bottom:1rem}
 .filtros>div{flex:1 1 160px;min-width:0}
 .filtros label{margin-top:0}
@@ -158,13 +165,14 @@ legend+*{clear:both}
 .alert-warning::before{content:"\f33a"}
 .revisar{display:flex;gap:.75rem;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--aviso-suave);color:var(--aviso);border:1px solid color-mix(in srgb,var(--aviso) 30%,transparent);border-left:4px solid var(--aviso-borde);border-radius:var(--radio);padding:.5rem .75rem;margin:0 0 .75rem}
 
-/* 7. Estados: chips en mayÃºscula monoespaciada, con punto (nunca solo color) */
+/* 7. Estados: chips en mayúscula monoespaciada, con punto (nunca solo color) */
 .etiqueta{display:inline-flex;align-items:center;gap:.375rem;padding:.125rem .5rem;border:1px solid var(--linea);border-radius:999px;
   font-family:var(--fuente-mono);font-size:.6875rem;font-weight:500;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;
   background:var(--superficie-2);color:var(--texto-2);line-height:1.5}
 .etiqueta::before{content:"";width:.4375rem;height:.4375rem;border-radius:50%;background:currentColor;flex:none}
 .etiqueta.ok{background:var(--exito-suave);border-color:color-mix(in srgb,var(--exito) 25%,transparent);color:var(--exito)}
 .etiqueta.av{background:var(--aviso-suave);border-color:color-mix(in srgb,var(--aviso) 25%,transparent);color:var(--aviso)}
+.etiqueta.info{background:var(--info-suave);border-color:color-mix(in srgb,var(--info) 25%,transparent);color:var(--info)}
 .etiqueta.er{background:var(--error-suave);border-color:color-mix(in srgb,var(--error) 25%,transparent);color:var(--error)}
 .etiqueta.categoria{background:var(--laguna-suave);border-color:transparent;color:var(--laguna-fuerte);font-family:var(--fuente);text-transform:none;letter-spacing:0;font-size:.75rem;font-weight:600}
 [data-bs-theme=dark] .etiqueta.categoria{color:var(--laguna)}
@@ -183,7 +191,7 @@ legend+*{clear:both}
 .marca.clara .nombre-sub{color:var(--sobre-paramo-2)}
 .marca.clara svg rect{stroke:rgba(255,255,255,.22);stroke-width:2}
 
-/* 9. Estructura de la aplicaciÃ³n */
+/* 9. Estructura de la aplicación */
 .saltar{position:absolute;left:.5rem;top:-4rem;z-index:1100;background:var(--superficie);padding:.5rem .75rem;border-radius:var(--radio);box-shadow:var(--sombra-l)}
 .saltar:focus{top:.5rem}
 .app{display:flex;min-height:100vh}
@@ -265,7 +273,7 @@ main{padding:1.75rem clamp(1rem,3vw,2.5rem) 3rem;width:100%;max-width:1320px}
 .cifras .principal .valor{font-size:clamp(2rem,1.4rem + 2vw,2.75rem);color:var(--sobre-paramo)}
 .cifras .secundaria .valor{font-size:1.125rem;font-family:var(--fuente-mono);font-weight:500;letter-spacing:0}
 
-/* Panel: Â«QuÃ© hacer ahoraÂ», cola de pendientes */
+/* Panel: «Qué hacer ahora», cola de pendientes */
 .pendientes{list-style:none;margin:0 0 .75rem;padding:0;border:1px solid var(--linea);border-radius:var(--radio);overflow:hidden}
 .pendientes li{display:flex;align-items:center;gap:.875rem;padding:.5rem .875rem;border-bottom:1px solid var(--linea-suave);background:var(--superficie);position:relative;transition:background-color var(--transicion)}
 .pendientes li:last-child{border-bottom:0}
@@ -284,7 +292,7 @@ main{padding:1.75rem clamp(1rem,3vw,2.5rem) 3rem;width:100%;max-width:1320px}
 /* 11. Tablas: densas, cifras tabulares a la derecha, filas alternas suaves */
 .tabla-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
 table{width:100%;border-collapse:separate;border-spacing:0;font-size:.875rem;color:var(--texto)}
-th,td{padding:.5625rem .75rem;text-align:left;border-bottom:1px solid var(--linea-suave);vertical-align:top}
+th,td{padding:.5625rem .625rem;text-align:left;border-bottom:1px solid var(--linea-suave);vertical-align:top}
 thead th{font-family:var(--fuente-mono);font-size:.6875rem;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--texto-2);
   background:var(--superficie-2);border-bottom:1px solid var(--linea);white-space:nowrap;vertical-align:bottom;position:sticky;top:0}
 thead th:first-child{border-top-left-radius:var(--radio-s)}
@@ -294,7 +302,7 @@ tbody tr:nth-child(even) td{background:color-mix(in srgb,var(--superficie-2) 60%
 tbody tr:hover td{background:var(--laguna-suave)}
 td.num,td.fijo{white-space:nowrap}
 .num{text-align:right;font-variant-numeric:tabular-nums}
-td .etiqueta{white-space:nowrap}
+td .etiqueta{white-space:nowrap;letter-spacing:.03em;padding:.125rem .4375rem}
 td form{margin:0}
 td .btn{min-height:32px;--bs-btn-padding-y:.125rem;--bs-btn-padding-x:.625rem;--bs-btn-font-size:.8125rem}
 td input:not([type=checkbox]),td select{min-height:36px;padding-top:.25rem;padding-bottom:.25rem;font-size:.875rem}
@@ -304,16 +312,45 @@ tr.total td{border-top:2px solid var(--texto);font-weight:600;background:var(--s
 tr.detalle-fila td{padding-top:0;color:var(--texto-2);font-size:.8125rem}
 tbody tr:has(+tr.detalle-fila) td{border-bottom:0}
 .meta{display:block;color:var(--texto-2);font-size:.75rem}
+.mono{font-family:var(--fuente-mono);font-size:.8125rem;letter-spacing:-.01em}
+.zona-carga{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.25rem;min-height:120px;padding:1rem;text-align:center;
+  border:1.5px dashed var(--linea-control);border-radius:var(--radio);background:var(--superficie-2);color:var(--texto-2);transition:border-color var(--transicion),background-color var(--transicion)}
+.zona-carga .bi{font-size:1.75rem;color:var(--laguna);line-height:1}
+.zona-carga .zona-titulo{font-weight:600;color:var(--texto);font-size:.9375rem}
+.zona-carga .zona-detalle{font-size:.8125rem;overflow-wrap:anywhere}
+.zona-carga input[type=file]{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.zona-carga:hover,.zona-carga.encima{border-color:var(--laguna);background:var(--laguna-suave)}
+.zona-carga:focus-within{outline:3px solid color-mix(in srgb,var(--laguna) 45%,transparent);outline-offset:2px}
+.zona-carga.con-archivos{border-style:solid;border-color:var(--laguna)}
+.zona-carga.con-archivos .bi::before{content:"\f26b"}
+.exportar{display:flex;align-items:center;gap:.75rem;flex-wrap:wrap;padding-top:1rem;border-top:1px solid var(--linea-suave)}
+.exportar .btn-group .btn{min-height:40px}
+.titulo-reporte{margin:1.75rem 0 1rem}
+.titulo-reporte h2{font-size:1.375rem;margin-bottom:.25rem}
+.titulo-reporte p{margin:0}
+.tabla-larga{max-height:min(70vh,640px);overflow:auto;border:1px solid var(--linea-suave);border-radius:var(--radio-s)}
+.tabla-larga thead th{z-index:1}
+.persona{display:flex;align-items:center;gap:.75rem}
+.avatar{display:inline-grid;place-items:center;width:2.25rem;height:2.25rem;flex:none;border-radius:50%;background:var(--laguna-suave);color:var(--laguna-fuerte);font-family:var(--fuente-titulo);font-weight:700;font-size:.8125rem;letter-spacing:.02em}
+[data-bs-theme=dark] .avatar{color:var(--laguna)}
+th.sel,td:has(>input[name=documento_ids]){width:2.5rem}
+th.sel input{margin:0}
+.barra-masiva{margin:1rem 0 0;padding:.75rem 1rem;border-radius:var(--radio);background:var(--superficie-2);border:1px solid var(--linea)}
+.contador-sel{font-weight:400;color:var(--texto-2)}
+.contador-sel:not(:empty){color:var(--laguna-fuerte);font-weight:600}
+[data-bs-theme=dark] .contador-sel:not(:empty){color:var(--laguna)}
+.paginacion{display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;margin-top:1rem}
+.paginacion p{margin:0}
 .vacio-bloque{text-align:center;padding:2rem 1rem;background:var(--superficie-2);border:1px dashed var(--linea);border-radius:var(--radio);color:var(--texto-2)}
 .clave-acceso{font-family:var(--fuente-mono);font-size:.75rem;letter-spacing:.02em;word-break:break-all}
 
-/* 12. PestaÃ±as */
+/* 12. Pestañas */
 .pestanas{display:flex;gap:1.5rem;border-bottom:1px solid var(--linea);margin-bottom:1.25rem;overflow-x:auto;scrollbar-width:thin}
 .pestanas a{display:flex;align-items:center;min-height:var(--alto);white-space:nowrap;text-decoration:none;color:var(--texto-2);font-weight:600;border-bottom:2px solid transparent;margin-bottom:-1px;transition:color var(--transicion),border-color var(--transicion)}
 .pestanas a:hover{color:var(--texto);border-bottom-color:var(--linea-control)}
 .pestanas a.activo{color:var(--laguna);border-bottom-color:var(--laguna)}
 
-/* 13. GrÃ¡ficos (Chart.js con su tabla de respaldo) */
+/* 13. Gráficos (Chart.js con su tabla de respaldo) */
 .grafico>.muted:first-of-type{margin:-.25rem 0 1rem;max-width:62ch}
 .lienzo{position:relative;height:260px}
 .lienzo.dona{height:220px;max-width:220px;margin:0 auto}
@@ -341,11 +378,17 @@ tbody tr:has(+tr.detalle-fila) td{border-bottom:0}
 .leyenda{list-style:none;margin:0 0 .75rem;padding:0;columns:2;column-gap:1.5rem}
 .leyenda li{padding:.25rem 0;border-bottom:1px solid var(--linea-suave);break-inside:avoid}
 
-/* 14. Detalle de documento y revisiÃ³n de escaneos */
+/* 14. Detalle de documento y revisión de escaneos */
 .datos{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(220px,100%),1fr));gap:.875rem 1.5rem;margin:0 0 1rem}
 .datos>div{min-width:0;overflow-wrap:anywhere}
 .datos label{margin:0 0 .125rem;font-family:var(--fuente-mono);font-weight:500;font-size:.6875rem;letter-spacing:.08em;text-transform:uppercase;color:var(--texto-2)}
 .datos p{margin:0}
+.datos .ancho-doble{grid-column:span 2}
+@media (max-width:640px){.datos .ancho-doble{grid-column:auto}}
+.copiar{min-height:32px;padding:.125rem .5rem;vertical-align:middle}
+form.en-linea{display:flex;gap:.5rem;margin-top:.375rem;align-items:center}
+form.en-linea select{width:auto;max-width:100%}
+h2 .etiqueta{vertical-align:middle;margin-left:.5rem;font-size:.625rem}
 .montos{display:flex;flex-wrap:wrap;gap:.75rem 3rem;border-top:1px solid var(--linea);padding-top:.875rem}
 .montos .kpi .valor{font-size:1.375rem}
 .revision{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:1rem;align-items:start;margin-bottom:1rem}
@@ -357,7 +400,7 @@ tbody tr:has(+tr.detalle-fila) td{border-bottom:0}
 .revision table[data-lineas] td:first-child{width:46%}
 .historial td{overflow-wrap:anywhere}
 
-/* 15. Acceso (login y registro): 50/50, panel PÃ¡ramo con cuadrÃ­cula tenue */
+/* 15. Acceso (login y registro): 50/50, panel Páramo con cuadrícula tenue */
 .acceso{min-height:100vh;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);background:var(--fondo)}
 .acceso-marca{position:relative;overflow:hidden;background-color:var(--paramo);color:var(--sobre-paramo);display:flex;flex-direction:column;justify-content:space-between;gap:2.5rem;padding:clamp(1.5rem,4vw,3.5rem);
   background-image:linear-gradient(rgba(255,255,255,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.045) 1px,transparent 1px);background-size:36px 36px}
@@ -424,7 +467,7 @@ tbody tr:has(+tr.detalle-fila) td{border-bottom:0}
 .cargando .grafico::after,.cargando #gasto-real::after,.cargando .cifras::after{content:"";position:absolute;inset:1rem;border-radius:var(--radio);background:linear-gradient(90deg,var(--linea-suave) 25%,var(--linea) 50%,var(--linea-suave) 75%);background-size:200% 100%;animation:brillo 1.2s linear infinite}
 @keyframes brillo{to{background-position:-200% 0}}
 
-/* 20. TamaÃ±os intermedios y mÃ³vil */
+/* 20. Tamaños intermedios y móvil */
 @media (max-width:1100px){.revision{grid-template-columns:minmax(0,1fr)}.revision .original{position:static;max-height:70vh}}
 @media (max-width:1000px){.seccion{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:860px){

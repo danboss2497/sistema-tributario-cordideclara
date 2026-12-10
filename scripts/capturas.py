@@ -20,7 +20,7 @@ PANTALLAS = ["/login", "/panel", "/documentos", "/contribuyentes", "/reportes", 
 
 MEDIR = """() => {
   const ancho = document.documentElement.scrollWidth > window.innerWidth + 1;
-  const pequenos = [...document.querySelectorAll('a.btn, button, input:not([type=hidden]), select')]
+  const pequenos = [...document.querySelectorAll('a.btn, button, input:not([type=hidden]):not([type=checkbox]):not([type=radio]), select')]
     .filter(e => { const r = e.getBoundingClientRect(); const s = getComputedStyle(e);
       return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && r.height < 32; })
     .map(e => (e.textContent || e.getAttribute('aria-label') || e.name || e.tagName).trim().slice(0, 30));

@@ -24,7 +24,7 @@ from app.templating import flash, templates
 
 router = APIRouter(prefix="/documentos")
 RUTA = "/documentos"
-CLASES_ESTADO = {"pendiente_clasificacion": "", "clasificado": "ok", "requiere_revision": "av", "validado": "ok"}
+CLASES_ESTADO = {"pendiente_clasificacion": "", "clasificado": "info", "requiere_revision": "av", "validado": "ok"}
 
 
 def _o404(db: Session, usuario: Usuario, doc_id: int):
