@@ -9,9 +9,10 @@ from decimal import Decimal
 
 from openpyxl import Workbook
 from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
-from openpyxl.styles import Alignment, Font, PatternFill
+from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 
+from app import marca
 from app.modules.reportes import pdf
 from app.modules.reportes.modelo import Reporte, Seccion
 from app.templating import dinero, porcentaje
@@ -50,32 +51,79 @@ def _celda(hoja, fila: int, columna: int, valor, tipo: str = "texto"):
     return c
 
 
+def _hex(color) -> str:
+    return color.hex.lstrip("#").upper()
+
+
+def _estilos_xlsx() -> dict:
+    fina = Side(style="thin", color=_hex(marca.LINEA))
+    return {
+        "titulo": Font(name="Calibri", bold=True, size=16, color=_hex(marca.PARAMO)),
+        "subtitulo": Font(name="Calibri", size=10, color=_hex(marca.TINTA_2)),
+        "seccion": Font(name="Calibri", bold=True, size=12, color=_hex(marca.TINTA)),
+        "marca": Font(name="Calibri", size=9, color=_hex(marca.LAGUNA)),
+        "cab_fuente": Font(name="Calibri", bold=True, size=10, color="FFFFFF"),
+        "cab_relleno": PatternFill("solid", fgColor=_hex(marca.PARAMO)),
+        "alterna": PatternFill("solid", fgColor=_hex(marca.NEBLINA)),
+        "total_relleno": PatternFill("solid", fgColor=_hex(marca.LAGUNA_SUAVE)),
+        "borde": Border(bottom=fina),
+        "borde_total": Border(top=Side(style="medium", color=_hex(marca.TINTA)), bottom=fina),
+        "acento": PatternFill("solid", fgColor=_hex(marca.MAIZ)),
+    }
+
+
 def a_xlsx(r: Reporte) -> bytes:
+    """Misma estructura de siempre (A1 título, fila 5 encabezados, datos desde la fila 6) con la identidad de la marca:
+    encabezado Páramo, filas alternas, total marcado, filtros, paneles fijos y hoja lista para imprimir."""
+    e = _estilos_xlsx()
     libro = Workbook()
     libro.remove(libro.active)
+    libro.properties.creator = marca.NOMBRE
+    libro.properties.title = r.titulo
     usados: set[str] = set()
     for s in r.secciones:
         hoja = libro.create_sheet(_nombre_de_hoja(s.titulo, usados))
-        for i, texto in enumerate((r.titulo, r.subtitulo, s.titulo), 1):
-            _celda(hoja, i, 1, texto).font = Font(bold=i != 2, size=13 if i == 1 else 11)
+        hoja.sheet_view.showGridLines = False
+        hoja.sheet_properties.tabColor = _hex(marca.LAGUNA)
+        for i, (texto, estilo) in enumerate(((r.titulo, "titulo"), (r.subtitulo, "subtitulo"), (s.titulo, "seccion")), 1):
+            _celda(hoja, i, 1, texto).font = e[estilo]
+        hoja.row_dimensions[1].height = 24
+        _celda(hoja, 4, 1, f"{marca.NOMBRE} · {marca.LEMA}").font = e["marca"]
+        ultima_col = get_column_letter(len(s.columnas))
         for j, (nombre, tipo) in enumerate(s.columnas, 1):
             c = _celda(hoja, 5, j, nombre)
-            c.font, c.fill = Font(bold=True), PatternFill("solid", fgColor="E5E7EB")
-            c.alignment = Alignment(wrap_text=True, vertical="top")
+            c.font, c.fill = e["cab_fuente"], e["cab_relleno"]
+            c.alignment = Alignment(wrap_text=True, vertical="center",
+                                    horizontal="right" if tipo in NUMERICAS else "left")
             largo = max([len(nombre)] + [len(_visible(f[j - 1], tipo)) for f in _filas(s)])
-            hoja.column_dimensions[get_column_letter(j)].width = min(max(largo + 2, 12), 45)
+            hoja.column_dimensions[get_column_letter(j)].width = min(max(largo + 3, 12), 48)
+        hoja.row_dimensions[5].height = 22
         for i, fila in enumerate(_filas(s), 6):
+            es_total = bool(s.total) and fila is s.total
             for j, (valor, (_, tipo)) in enumerate(zip(fila, s.columnas), 1):
-                if valor is not None:
-                    c = _celda(hoja, i, j, valor, tipo)
-                    if s.total and fila is s.total:
-                        c.font = Font(bold=True)
-        if not s.filas:
-            _celda(hoja, 6, 1, s.vacio)
+                c = _celda(hoja, i, j, valor, tipo) if valor is not None else hoja.cell(i, j)
+                c.border = e["borde_total"] if es_total else e["borde"]
+                c.alignment = Alignment(vertical="top", wrap_text=tipo == "texto")
+                if es_total:
+                    c.font, c.fill = Font(name="Calibri", bold=True), e["total_relleno"]
+                elif (i - 6) % 2 == 1:
+                    c.fill = e["alterna"]
+        if s.filas:
+            fin_datos = 5 + len(s.filas)
+            hoja.auto_filter.ref = f"A5:{ultima_col}{fin_datos}"
+        else:
+            _celda(hoja, 6, 1, s.vacio).font = e["subtitulo"]
         hoja.freeze_panes = "A6"
+        hoja.page_setup.orientation = "landscape"
+        hoja.page_setup.fitToWidth, hoja.page_setup.fitToHeight = 1, 0
+        hoja.sheet_properties.pageSetUpPr.fitToPage = True
+        hoja.print_title_rows = "5:5"
+        hoja.oddHeader.left.text = marca.NOMBRE
+        hoja.oddHeader.right.text = r.titulo
+        hoja.oddFooter.right.text = "Página &P de &N"
     hoja = libro[libro.sheetnames[0]]
     for i, nota in enumerate(r.notas, hoja.max_row + 2):
-        _celda(hoja, i, 1, nota).font = Font(italic=True)
+        _celda(hoja, i, 1, nota).font = Font(name="Calibri", italic=True, size=9, color=_hex(marca.TINTA_2))
     salida = io.BytesIO()
     libro.save(salida)
     return salida.getvalue()
@@ -126,26 +174,13 @@ def _visible(valor, tipo: str) -> str:
 
 
 def a_pdf(r: Reporte) -> bytes:
-    hoja = pdf.Documento(r.titulo)
-    hoja.parrafo(r.titulo, 15, negrita=True)
-    hoja.parrafo(r.subtitulo, 9)
-    for s in r.secciones:
-        hoja.parrafo(s.titulo, 11, negrita=True, antes=10)
-        if not s.filas:
-            hoja.parrafo(s.vacio)
-            continue
+    def texto(s: Seccion, fila) -> list[str]:
+        return [_visible(v, tipo) if v is not None or fila is not s.total else ""
+                for v, (_, tipo) in zip(fila, s.columnas)]
 
-        def texto(fila):
-            return [_visible(v, tipo) if v is not None or fila is not s.total else ""
-                    for v, (_, tipo) in zip(fila, s.columnas)]
-
-        hoja.tabla([nombre for nombre, _ in s.columnas], [texto(f) for f in s.filas],
-                   [tipo in NUMERICAS for _, tipo in s.columnas], texto(s.total) if s.total else None)
-    if r.notas:
-        hoja.parrafo("Notas", 10, negrita=True, antes=10)
-        for nota in r.notas:
-            hoja.parrafo(nota, 8)
-    return hoja.terminar()
+    secciones = [pdf.SeccionPDF(s.titulo, s.columnas, [texto(s, f) for f in s.filas],
+                                texto(s, s.total) if s.total else None, s.vacio) for s in r.secciones]
+    return pdf.generar(r.titulo, r.subtitulo, secciones, r.notas)
 
 
 EXPORTADORES = {"xlsx": a_xlsx, "csv": a_csv, "pdf": a_pdf}

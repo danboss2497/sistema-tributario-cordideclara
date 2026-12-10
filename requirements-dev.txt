@@ -5,3 +5,5 @@ bandit>=1.8        # análisis estático de seguridad
 pip-audit>=2.8     # dependencias con vulnerabilidades conocidas
 pytest-cov>=6.0    # cobertura de las pruebas
 pylint>=3.3        # código duplicado y malos olores
+pytest-xdist>=3.6   # pruebas en paralelo: python -m pytest -n 6
+fonttools>=4.50     # solo para regenerar las fuentes TTF del PDF desde las WOFF2

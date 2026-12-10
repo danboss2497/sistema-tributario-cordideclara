@@ -14,5 +14,6 @@ playwright>=1.45      # sincronización con el portal del SRI (luego: python -m 
 openpyxl>=3.1         # plantillas e importación de Excel del registro manual
 pypdfium2>=4.30       # facturas escaneadas: texto y vista previa de PDF (trae PDFium; no se instala aparte)
 Pillow>=11.0          # facturas escaneadas: abrir, medir la calidad y reducir imágenes
+reportlab>=4.2        # reportes en PDF con la identidad de la marca (fuentes Plex/Sora incrustadas)
 # Solo para pruebas:
 pytest>=8.0
