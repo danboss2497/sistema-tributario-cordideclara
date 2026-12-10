@@ -2,7 +2,7 @@
 {% block subtitulo %}Roles de los usuarios del sistema.{% endblock %}
 {% block cuerpo %}
 {% include "pantallas/_pestanas_config.html" %}
-<div class="tarjeta tabla-wrap">
+<div class="card card-body tabla-wrap">
   <table>
     <thead><tr><th>Nombre</th><th>Correo</th><th>Rol</th><th></th></tr></thead>
     <tbody>
@@ -11,7 +11,7 @@
         <td>{{ u.nombre }}</td><td>{{ u.correo }}</td>
         <td><form id="fu{{ u.id }}" method="post" action="/configuracion/usuarios/{{ u.id }}/rol"><input type="hidden" name="csrf" value="{{ csrf_token(request) }}"></form>
           <select form="fu{{ u.id }}" name="rol" aria-label="Rol de {{ u.nombre }}">{% for r in roles_ %}<option value="{{ r }}" {{ 'selected' if u.rol == r }}>{{ etiquetas[r] }}</option>{% endfor %}</select></td>
-        <td><button form="fu{{ u.id }}" class="btn sec" type="submit">Cambiar rol</button></td>
+        <td><button form="fu{{ u.id }}" class="btn btn-outline-secondary" type="submit">Cambiar rol</button></td>
       </tr>
     {% endfor %}
     </tbody>

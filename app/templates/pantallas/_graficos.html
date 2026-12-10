@@ -1,23 +1,23 @@
-{# RF-REP-06. Barras de un solo color (una sola serie): el nombre y el valor se leen en texto. #}
+{# RF-REP-06. Gráficos con Chart.js (servido localmente). Cada gráfico lleva su lista o tabla con los mismos
+   valores en texto: se lee sin JavaScript y con lector de pantalla. Colores: app/marca.py (SERIES). #}
+{% set colores = ['#0f6b66','#a8740f','#2f6db0','#7a4b9a','#b5523a','#4f7a22','#5f6f73'] %}
 <div class="cifras">
   <div class="kpi principal"><div class="etq">Gasto de {{ graficos.anio }} (base + IVA)</div><div class="valor" id="kpi-gasto">{{ graficos.gasto_anio|dinero }}</div></div>
   <div class="kpi"><div class="etq">Documentos de {{ graficos.anio }}</div><div class="valor" id="kpi-documentos">{{ graficos.documentos_anio }}</div></div>
   <div class="kpi secundaria"><div class="etq">Última sincronización o carga SRI (UTC)</div><div class="valor">{{ graficos.ultima_sincronizacion|fecha_hora if graficos.ultima_sincronizacion else 'Sin ejecutar' }}</div></div>
 </div>
-{% set colores = ['#0b5c66','#b7791f','#1d4b73','#7a3b8f','#a8442d','#3f7d4e','#55646e'] %}
 {% set meses_con_gasto = graficos.meses|selectattr('valor')|list %}
 <div class="grid g2">
-  <div class="tarjeta grafico">
+  <div class="card card-body grafico">
     <h2>¿En qué se va el gasto? · {{ graficos.anio }}</h2>
     <p class="muted">Cada color es una categoría y su porción es el peso que tiene sobre el gasto total del año (base + IVA). Pase el cursor para ver el valor exacto.</p>
     {% if graficos.categorias %}
-    {% set ns = namespace(acum=0, partes=[]) %}
-    {% for x in graficos.categorias %}
-      {% set ini = ns.acum %}{% set ns.acum = ns.acum + (x.parte|float) %}
-      {% set ns.partes = ns.partes + [colores[loop.index0 % 7] ~ ' ' ~ ini ~ '% ' ~ ns.acum ~ '%'] %}
-    {% endfor %}
+    <script type="application/json" id="datos-dona">{{ {"tipo": "dona",
+      "etiquetas": graficos.categorias|map(attribute='nombre')|list,
+      "valores": graficos.categorias|map(attribute='valor')|map('float')|list,
+      "colores": (colores * 3)[:graficos.categorias|length]}|tojson }}</script>
     <div class="dona-caja">
-      <div class="dona" role="img" aria-label="Gráfico de gasto por categoría (circular); el detalle está en la lista de al lado" style="background:conic-gradient({{ ns.partes|join(',') }})"><div><b>{{ graficos.gasto_anio|dinero }}</b><span>gasto del año</span></div></div>
+      <div class="lienzo dona"><canvas data-grafico="datos-dona" role="img" aria-label="Gráfico de gasto por categoría (circular); el detalle está en la lista de al lado"></canvas><div class="centro-dona" aria-hidden="true"><b>{{ graficos.gasto_anio|dinero }}</b><span>gasto del año</span></div></div>
       <ul class="leyenda-gasto" aria-label="Detalle por categoría">
         {% for x in graficos.categorias %}
         <li title="{{ x.nombre }}: {{ x.valor|dinero }} ({{ x.parte }} % del año)"><i style="background:{{ colores[loop.index0 % 7] }}"></i><span>{{ x.nombre }}</span><b>{{ x.valor|dinero }}</b><em>{{ x.parte }} %</em></li>
@@ -26,33 +26,32 @@
     </div>
     {% else %}<p class="muted">No hay gasto en {{ graficos.anio }} con estos filtros.</p>{% endif %}
   </div>
-  <div class="tarjeta grafico">
+  <div class="card card-body grafico">
     <h2>¿Cómo cambia mes a mes? · {{ graficos.anio }}</h2>
     <p class="muted">Evolución mensual del gasto: cada columna es el gasto de un mes (base + IVA). La línea punteada marca el promedio de los meses con gasto; la columna más oscura es el mes más alto.</p>
     {% if graficos.categorias and meses_con_gasto %}
     {% set maximo = meses_con_gasto|map(attribute='valor')|max %}
     {% set promedio = (meses_con_gasto|sum(attribute='valor')) / (meses_con_gasto|length) %}
     <div class="datos-resumen"><span>Mes más alto <b>{{ maximo|dinero }}</b></span><span>Promedio mensual <b>{{ promedio|dinero }}</b></span><span>Meses con gasto <b>{{ meses_con_gasto|length }}</b></span></div>
-    <div class="barras" role="img" aria-label="Gráfico de gasto por mes: {% for m in graficos.meses if m.valor %}{{ m.nombre }} {{ m.valor|dinero }}; {% endfor %}">
-      <div class="linea-promedio" style="bottom:{{ (promedio / maximo * 100)|round(1) }}%"><span>Promedio</span></div>{% set pm = namespace(hecho=false) %}{% for m in graficos.meses %}
-      <div class="b" title="{{ m.nombre }}: {{ m.valor|dinero }}">{% if m.valor and m.valor == maximo and not pm.hecho %}{% set pm.hecho = true %}<span class="tope-valor">{{ m.valor|dinero }}</span>{% endif %}<span class="col{{ ' max' if m.valor and m.valor == maximo }}" style="height:{{ m.alto }}%{{ ';visibility:hidden' if m.alto == 0 }}"></span></div>
-      {% endfor %}
-    </div>
-    <div class="meses" aria-hidden="true">{% for m in graficos.meses %}<span>{{ m.corto }}</span>{% endfor %}</div>
-    <details><summary class="muted">Ver los valores</summary>
-      <div class="tabla-wrap"><table><tbody>{% for m in graficos.meses if m.valor %}<tr><td>{{ m.nombre }}</td><td class="num">{{ m.valor|dinero }}</td></tr>{% endfor %}</tbody></table></div>
+    <script type="application/json" id="datos-meses">{{ {"tipo": "barras", "serie": "Gasto del mes",
+      "etiquetas": graficos.meses|map(attribute='corto')|list,
+      "valores": graficos.meses|map(attribute='valor')|map('float')|list,
+      "promedio": promedio|float}|tojson }}</script>
+    <div class="lienzo"><canvas data-grafico="datos-meses" role="img" aria-label="Gráfico de gasto por mes: {% for m in graficos.meses if m.valor %}{{ m.nombre }} {{ m.valor|dinero }}; {% endfor %}"></canvas></div>
+    <details class="mt-2"><summary class="muted">Ver los valores</summary>
+      <div class="tabla-wrap"><table><tbody>{% for m in graficos.meses if m.valor %}<tr title="{{ m.nombre }}: {{ m.valor|dinero }}"><td>{{ m.nombre }}</td><td class="num">{{ m.valor|dinero }}</td></tr>{% endfor %}</tbody></table></div>
     </details>
     {% else %}<p class="muted">No hay gasto en {{ graficos.anio }} con estos filtros.</p>{% endif %}
   </div>
 </div>
-<div class="tarjeta">
+<div class="card card-body">
   <h2>¿Cuánto del límite anual llevo usado? · {{ graficos.anio }}</h2>
   <p class="muted">Compara lo gastado en cada categoría con su valor de referencia del año. La barra se llena hasta el 100 %; si se pasa, se pone roja y se marca «Excedido».</p>
   {% for nombre, filas in graficos.uso %}
   <h3>{{ nombre }}</h3>
   {% for x in filas %}
-  <div class="uso"><div><span>{{ x.categoria }}{% if x.estado == 'Excedido' %} <span class="etiqueta er">▲ Excedido</span>{% endif %}</span><span>{{ x.gasto|dinero }} de {{ x.referencia|dinero }} · {{ x.porcentaje|porcentaje }}</span></div>
-  <div class="progreso{{ ' excedido' if x.estado == 'Excedido' }}"><span style="width:{{ [x.porcentaje or 0, 100]|min }}%"></span></div></div>
+  <div class="uso"><div><span>{{ x.categoria }}{% if x.estado == 'Excedido' %} <span class="etiqueta er">▲ Excedido</span>{% endif %}</span><span class="mono">{{ x.gasto|dinero }} de {{ x.referencia|dinero }} · {{ x.porcentaje|porcentaje }}</span></div>
+  <div class="progreso{{ ' excedido' if x.estado == 'Excedido' }}" role="progressbar" aria-label="{{ x.categoria }}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ [x.porcentaje or 0, 100]|min }}"><span style="width:{{ [x.porcentaje or 0, 100]|min }}%"></span></div></div>
   {% endfor %}
   {% else %}<p class="muted">Sin datos: el administrador configura los valores de {{ graficos.anio }} en <em>Configuración → Parámetros</em>, y se comparan cuando haya gastos.</p>{% endfor %}
   {% if graficos.uso_omitidos %}<p class="muted">Hay {{ graficos.uso_omitidos }} contribuyente(s) más: elija uno arriba o abra el <a href="/reportes?tipo=referencia">reporte completo</a>.</p>{% endif %}

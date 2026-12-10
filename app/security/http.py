@@ -13,8 +13,9 @@ from app.config import settings
 MB = 1024 * 1024
 LIMITE_NORMAL = 2 * MB
 MUY_GRANDE = "La petición supera el tamaño máximo permitido."
-# script-src-attr y style-src admiten los atributos en línea que usan las plantillas (confirm() y style="").
-POLITICA = ("default-src 'self'; script-src 'self'; script-src-attr 'unsafe-inline'; style-src 'self' 'unsafe-inline'; "
+# Sin JavaScript en línea (ni atributos onclick/onsubmit): las confirmaciones usan data-confirmar y app.js.
+# style-src admite style="" porque las barras de progreso y los gráficos calculan su tamaño en la plantilla.
+POLITICA = ("default-src 'self'; script-src 'self'; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; "
             "img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'")
 
 

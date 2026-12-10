@@ -1,4 +1,4 @@
-<div class="tarjeta" id="clasificacion">
+<div class="card card-body" id="clasificacion">
   <h2>Clasificación del gasto
     {% if clas and clas.estado in ('requiere_revision', 'revision_manual') %}<span class="etiqueta av">Requiere revisión</span>{% endif %}</h2>
 
@@ -36,7 +36,7 @@
   <form method="post" action="/documentos/{{ d.id }}/beneficiario" class="filtros">
     <input type="hidden" name="csrf" value="{{ csrf_token(request) }}">
     <div><label for="c-benef">Cambiar persona beneficiaria</label><input id="c-benef" name="beneficiario" maxlength="300" required></div>
-    <div><button class="btn sec" type="submit">Guardar beneficiaria</button></div>
+    <div><button class="btn btn-outline-secondary" type="submit">Guardar beneficiaria</button></div>
   </form>
   {% endif %}
   {% endif %}
@@ -47,19 +47,19 @@
       <input type="hidden" name="csrf" value="{{ csrf_token(request) }}">
       {% if clas %}<input type="hidden" name="forzar" value="on">
       {% if protegida %}<label style="display:inline;font-weight:400"><input type="checkbox" name="sobrescribir" required style="width:auto"> Reemplazar la decisión de un usuario</label>{% endif %}
-      <button class="btn sec" type="submit">Reclasificar</button>
-      {% else %}<button class="btn" type="submit">Clasificar</button>{% endif %}
+      <button class="btn btn-outline-secondary" type="submit">Reclasificar</button>
+      {% else %}<button class="btn btn-primary" type="submit">Clasificar</button>{% endif %}
     </form>
     {% if clas and clas.categoria_id and clas.estado == 'requiere_revision' %}
     <form method="post" action="/documentos/{{ d.id }}/confirmar">
       <input type="hidden" name="csrf" value="{{ csrf_token(request) }}">
-      <button class="btn" type="submit">Revisé: la categoría es correcta</button>
+      <button class="btn btn-primary" type="submit">Revisé: la categoría es correcta</button>
     </form>
     {% endif %}
     {% if clas and d.estado != 'validado' %}
     <form method="post" action="/documentos/{{ d.id }}/validar">
       <input type="hidden" name="csrf" value="{{ csrf_token(request) }}">
-      <button class="btn sec" type="submit">Validar</button>
+      <button class="btn btn-outline-secondary" type="submit">Validar</button>
     </form>
     {% endif %}
   </div>
@@ -69,7 +69,7 @@
     <div><label for="c-cat">Corregir categoría (todo el documento)</label>
       <select id="c-cat" name="categoria_id" required><option value="">Elija una categoría</option>{% for c in categorias_activas %}<option value="{{ c.id }}" {{ 'selected' if clas and clas.categoria_id == c.id }}>{{ c.nombre }}</option>{% endfor %}</select></div>
     {% if d.tipo == 'factura' %}<div><label style="font-weight:400"><input type="checkbox" name="recordar" checked style="width:auto"> Recordar para este proveedor</label></div>{% endif %}
-    <div><button class="btn sec" type="submit">Guardar categoría</button></div>
+    <div><button class="btn btn-outline-secondary" type="submit">Guardar categoría</button></div>
   </form>
   {% endif %}
 

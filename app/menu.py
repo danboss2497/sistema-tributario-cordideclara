@@ -4,16 +4,16 @@ from fastapi import Request
 from app.models.usuario import Usuario
 from app.security import roles
 
-# (ruta, plantilla, título, icono)
+# (ruta, plantilla, título, icono de Bootstrap Icons, grupo). El orden es el del menú.
 MENU = [
-    ("/panel", "panel", "Panel", "▦"),
-    ("/contribuyentes", "contribuyentes", "Contribuyentes", "☺"),
-    ("/sincronizacion-sri", "sincronizacion", "Sincronización SRI", "⟳"),
-    ("/documentos", "documentos", "Documentos", "▤"),
-    ("/facturas-escaneadas", "escaneadas", "Facturas escaneadas", "⎙"),
-    ("/registro-manual", "registro_manual", "Registro manual", "✎"),
-    ("/reportes", "reportes", "Reportes", "▥"),
-    ("/configuracion", "configuracion", "Configuración", "⚙"),
+    ("/panel", "panel", "Panel", "bi-grid-1x2", "Inicio"),
+    ("/contribuyentes", "contribuyentes", "Contribuyentes", "bi-people", "Datos"),
+    ("/sincronizacion-sri", "sincronizacion", "Sincronización SRI", "bi-arrow-repeat", "Datos"),
+    ("/documentos", "documentos", "Documentos", "bi-file-earmark-text", "Comprobantes"),
+    ("/facturas-escaneadas", "escaneadas", "Facturas escaneadas", "bi-upc-scan", "Comprobantes"),
+    ("/registro-manual", "registro_manual", "Registro manual", "bi-pencil-square", "Comprobantes"),
+    ("/reportes", "reportes", "Reportes", "bi-bar-chart-line", "Análisis"),
+    ("/configuracion", "configuracion", "Configuración", "bi-sliders", "Sistema"),
 ]
 
 

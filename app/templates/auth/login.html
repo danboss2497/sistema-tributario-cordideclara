@@ -3,18 +3,18 @@
 {% block contenido %}
 <h1>Iniciar sesión</h1>
 <p class="muted">Ingrese con su correo y contraseña.</p>
-{% if request.query_params.get("salio") %}<div class="alerta ok">Sesión cerrada correctamente.</div>{% endif %}
-{% if request.query_params.get("expirada") %}<div class="alerta info">Su sesión se cerró por inactividad. Ingrese de nuevo.</div>{% endif %}
-{% if errores.general %}<div class="alerta error" role="alert">{{ errores.general }}</div>{% endif %}
+{% if request.query_params.get("salio") %}<div class="alert alert-success" role="status"><div>Sesión cerrada correctamente.</div></div>{% endif %}
+{% if request.query_params.get("expirada") %}<div class="alert alert-info" role="status"><div>Su sesión se cerró por inactividad. Ingrese de nuevo.</div></div>{% endif %}
+{% if errores.general %}<div class="alert alert-danger" role="alert"><div>{{ errores.general }}</div></div>{% endif %}
 <form method="post" action="/login" novalidate>
   <input type="hidden" name="csrf" value="{{ csrf_token(request) }}">
   <label for="correo">Correo electrónico</label>
-  <input id="correo" name="correo" type="email" autocomplete="username" value="{{ valores.correo or '' }}" class="{{ 'invalido' if errores.correo }}" required>
+  <input id="correo" name="correo" type="email" autocomplete="username" inputmode="email" placeholder="nombre@correo.com" value="{{ valores.correo or '' }}" class="{{ 'invalido' if errores.correo }}" required>
   {% if errores.correo %}<div class="campo-error">{{ errores.correo }}</div>{% endif %}
   <label for="contrasena">Contraseña</label>
   <input id="contrasena" name="contrasena" type="password" autocomplete="current-password" class="{{ 'invalido' if errores.contrasena }}" required>
   {% if errores.contrasena %}<div class="campo-error">{{ errores.contrasena }}</div>{% endif %}
-  <button class="btn block" type="submit">Ingresar</button>
+  <button class="btn btn-primary btn-lg w-100" type="submit">Ingresar<i class="bi bi-arrow-right" aria-hidden="true"></i></button>
 </form>
 <div class="auth-pie">¿No tiene cuenta? <a href="/registro">Regístrese</a></div>
 {% endblock %}

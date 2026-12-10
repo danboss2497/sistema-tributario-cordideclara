@@ -2,9 +2,9 @@
 {% block subtitulo %}Categorías, porcentajes de IVA y valores de referencia anuales.{% endblock %}
 {% block cuerpo %}
 {% include "pantallas/_pestanas_config.html" %}
-{% if not es_admin %}<div class="alerta info">Solo el administrador puede modificar estos parámetros.</div>{% endif %}
+{% if not es_admin %}<div class="alert alert-info">Solo el administrador puede modificar estos parámetros.</div>{% endif %}
 
-<div class="tarjeta">
+<div class="card card-body">
   <h2>Categorías de gasto</h2>
   <div class="tabla-wrap"><table>
     <thead><tr><th>Nombre</th><th>Activa</th>{% if es_admin %}<th></th>{% endif %}</tr></thead>
@@ -15,7 +15,7 @@
         <td><form id="fc{{ cat.id }}" method="post" action="/configuracion/parametros/categorias/{{ cat.id }}"><input type="hidden" name="csrf" value="{{ csrf_token(request) }}"></form>
           <input form="fc{{ cat.id }}" name="nombre" value="{{ cat.nombre }}" maxlength="60" aria-label="Nombre"></td>
         <td><input form="fc{{ cat.id }}" type="checkbox" name="activa" style="width:auto" {{ 'checked' if cat.activa }} aria-label="Activa"></td>
-        <td><button form="fc{{ cat.id }}" class="btn sec" type="submit">Guardar</button></td>
+        <td><button form="fc{{ cat.id }}" class="btn btn-outline-secondary" type="submit">Guardar</button></td>
       </tr>
       {% else %}
       <tr><td>{{ cat.nombre }}</td><td>{{ 'Sí' if cat.activa else 'No' }}</td></tr>
@@ -26,13 +26,13 @@
   <form method="post" action="/configuracion/parametros/categorias" class="filtros" style="margin-top:1rem">
     <input type="hidden" name="csrf" value="{{ csrf_token(request) }}">
     <div><label for="nueva_cat">Nueva categoría</label><input id="nueva_cat" name="nombre" maxlength="60"></div>
-    <div class="accion"><button class="btn" type="submit">Agregar</button></div>
+    <div class="accion"><button class="btn btn-primary" type="submit">Agregar</button></div>
   </form>
   <p class="muted">Las categorías no se borran: se desactivan para conservar el historial.</p>
   {% endif %}
 </div>
 
-<div class="tarjeta">
+<div class="card card-body">
   <h2>Porcentajes de IVA</h2>
   <div class="tabla-wrap"><table>
     <thead><tr><th>Porcentaje</th><th>Estado</th><th>Predeterminado</th>{% if es_admin %}<th></th>{% endif %}</tr></thead>
@@ -42,8 +42,8 @@
         <td><span class="etiqueta {{ 'ok' if p.activo }}">{{ 'Activo' if p.activo else 'Inactivo' }}</span></td>
         <td>{{ 'Sí' if p.predeterminado else '' }}</td>
         {% if es_admin %}<td style="display:flex;gap:.4rem">
-          {% if not p.predeterminado %}<form method="post" action="/configuracion/parametros/iva/{{ p.id }}/predeterminado"><input type="hidden" name="csrf" value="{{ csrf_token(request) }}"><button class="btn sec" type="submit">Usar como predeterminado</button></form>{% endif %}
-          <form method="post" action="/configuracion/parametros/iva/{{ p.id }}/activo"><input type="hidden" name="csrf" value="{{ csrf_token(request) }}"><button class="btn sec" type="submit">{{ 'Desactivar' if p.activo else 'Activar' }}</button></form>
+          {% if not p.predeterminado %}<form method="post" action="/configuracion/parametros/iva/{{ p.id }}/predeterminado"><input type="hidden" name="csrf" value="{{ csrf_token(request) }}"><button class="btn btn-outline-secondary" type="submit">Usar como predeterminado</button></form>{% endif %}
+          <form method="post" action="/configuracion/parametros/iva/{{ p.id }}/activo"><input type="hidden" name="csrf" value="{{ csrf_token(request) }}"><button class="btn btn-outline-secondary" type="submit">{{ 'Desactivar' if p.activo else 'Activar' }}</button></form>
         </td>{% endif %}
       </tr>
     {% endfor %}
@@ -52,12 +52,12 @@
   <form method="post" action="/configuracion/parametros/iva" class="filtros" style="margin-top:1rem">
     <input type="hidden" name="csrf" value="{{ csrf_token(request) }}">
     <div><label for="nuevo_iva">Nuevo porcentaje (%)</label><input id="nuevo_iva" name="porcentaje" inputmode="decimal" placeholder="ej. 15"></div>
-    <div class="accion"><button class="btn" type="submit">Agregar</button></div>
+    <div class="accion"><button class="btn btn-primary" type="submit">Agregar</button></div>
   </form>
   {% endif %}
 </div>
 
-<div class="tarjeta">
+<div class="card card-body">
   <h2>Valores de referencia anuales de gastos personales</h2>
   <p class="muted">Cambian cada año: el sistema no trae valores propuestos, los define el administrador.</p>
   <div class="tabla-wrap"><table>
@@ -65,7 +65,7 @@
     <tbody>
     {% for r in referencias %}
       <tr><td>{{ r.anio }}</td><td>{{ r.categoria.nombre }}</td><td class="num">{{ '%.2f'|format(r.monto) }}</td>
-        {% if es_admin %}<td><form method="post" action="/configuracion/parametros/referencias/{{ r.id }}/eliminar"><input type="hidden" name="csrf" value="{{ csrf_token(request) }}"><button class="btn peligro" type="submit">Eliminar</button></form></td>{% endif %}</tr>
+        {% if es_admin %}<td><form method="post" action="/configuracion/parametros/referencias/{{ r.id }}/eliminar"><input type="hidden" name="csrf" value="{{ csrf_token(request) }}"><button class="btn btn-outline-danger" type="submit">Eliminar</button></form></td>{% endif %}</tr>
     {% else %}
       <tr><td colspan="4" class="vacio">Aún no hay valores de referencia configurados.</td></tr>
     {% endfor %}
@@ -76,7 +76,7 @@
     <div><label for="ref_anio">Año</label><input id="ref_anio" name="anio" inputmode="numeric" value="{{ anio_actual }}"></div>
     <div><label for="ref_cat">Categoría</label><select id="ref_cat" name="categoria_id">{% for cat in categorias if cat.activa %}<option value="{{ cat.id }}">{{ cat.nombre }}</option>{% endfor %}</select></div>
     <div><label for="ref_monto">Monto (USD)</label><input id="ref_monto" name="monto" inputmode="decimal" placeholder="0.00"></div>
-    <div class="accion"><button class="btn" type="submit">Guardar valor</button></div>
+    <div class="accion"><button class="btn btn-primary" type="submit">Guardar valor</button></div>
   </form>
   <p class="muted">Si ya existe un valor para ese año y categoría, se reemplaza.</p>
   {% endif %}

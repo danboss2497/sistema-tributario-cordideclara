@@ -1,13 +1,13 @@
 {% extends "pantallas/base_app.html" %}
 {% block subtitulo %}Detalle del comprobante y sus archivos originales.{% endblock %}
 {% block cabeza %}{% if en_marcha %}<meta http-equiv="refresh" content="3">{% endif %}{% endblock %}
-{% block acciones %}<a class="btn sec" href="/documentos">← Volver a documentos</a>{% endblock %}
+{% block acciones %}<a class="btn btn-outline-secondary" href="/documentos">← Volver a documentos</a>{% endblock %}
 {% block cuerpo %}
-<div class="tarjeta">
+<div class="card card-body">
   <h2>{{ tipos.get(d.tipo, d.tipo) }} {{ d.numero }}
     {% if d.anulado_en %}<span class="etiqueta er">Anulado</span>{% else %}<span class="etiqueta {{ clases_estado.get(d.estado, '') }}">{{ estados.get(d.estado, d.estado) }}</span>{% endif %}</h2>
-  {% if d.anulado_en %}<div class="alerta error">Anulado el {{ d.anulado_en|fecha_hora }} (UTC){% if d.anulacion_motivo %}: {{ d.anulacion_motivo }}{% endif %}. Se conserva, pero no cuenta en los totales.</div>{% endif %}
-  {% if d.registro_manual_en and d.origen != 'manual' %}<div class="alerta info">Se registró a mano el {{ d.registro_manual_en|fecha_hora }} (UTC); los datos actuales son los del SRI.</div>{% endif %}
+  {% if d.anulado_en %}<div class="alert alert-danger">Anulado el {{ d.anulado_en|fecha_hora }} (UTC){% if d.anulacion_motivo %}: {{ d.anulacion_motivo }}{% endif %}. Se conserva, pero no cuenta en los totales.</div>{% endif %}
+  {% if d.registro_manual_en and d.origen != 'manual' %}<div class="alert alert-info">Se registró a mano el {{ d.registro_manual_en|fecha_hora }} (UTC); los datos actuales son los del SRI.</div>{% endif %}
   <div class="datos">
     <div><label>Fecha de emisión</label><div>{{ d.fecha_emision.strftime('%d/%m/%Y') }}</div></div>
     <div><label>Emisor</label><div>{{ d.emisor_razon_social }}<br><span class="muted">RUC {{ d.emisor_ruc }}</span></div></div>
@@ -39,7 +39,7 @@
 {% endif %}
 
 {% if d.tipo == 'nota_credito' %}
-<div class="tarjeta">
+<div class="card card-body">
   <h2>Documento que modifica</h2>
   <p>Factura {{ d.numero_modificado or '—' }}{% if d.fecha_modificado %} del {{ d.fecha_modificado.strftime('%d/%m/%Y') }}{% endif %}.
   {% if d.factura_relacionada %}<a href="/documentos/{{ d.factura_relacionada.id }}">Ver la factura relacionada</a>.
@@ -48,7 +48,7 @@
 </div>
 {% endif %}
 {% if notas %}
-<div class="tarjeta tabla-wrap">
+<div class="card card-body tabla-wrap">
   <h2>Notas de crédito de esta factura</h2>
   <table><thead><tr><th>Fecha</th><th>Número</th><th class="num">Valor</th></tr></thead><tbody>
     {% for n in notas %}<tr><td>{{ n.fecha_emision.strftime('%Y-%m-%d') }}</td><td><a href="/documentos/{{ n.id }}">{{ n.numero }}</a>{% if n.anulado_en %} <span class="etiqueta er">Anulado</span>{% endif %}</td><td class="num">{{ n.importe_firmado|dinero }}</td></tr>{% endfor %}
@@ -56,7 +56,7 @@
 </div>
 {% endif %}
 
-<div class="tarjeta tabla-wrap">
+<div class="card card-body tabla-wrap">
   <h2>{{ 'Impuestos retenidos' if d.tipo == 'retencion' else 'Detalle de ítems' }}</h2>
   <table>
     {% if d.tipo == 'retencion' %}
@@ -77,7 +77,7 @@
           <form method="post" action="/documentos/{{ d.id }}/items/{{ i.id }}/categoria" style="display:flex;gap:.4rem;margin-top:.3rem">
             <input type="hidden" name="csrf" value="{{ csrf_token(request) }}">
             <select name="categoria_id" required aria-label="Categoría del ítem" style="width:auto">{% for c in categorias_activas %}<option value="{{ c.id }}" {{ 'selected' if i.categoria_id == c.id }}>{{ c.nombre }}</option>{% endfor %}</select>
-            <button class="btn sec" type="submit">Cambiar</button>
+            <button class="btn btn-outline-secondary" type="submit">Cambiar</button>
           </form>
           {% endif %}
         </td>{% endif %}</tr>
@@ -88,46 +88,46 @@
 </div>
 
 {% if d.origen == 'manual' and puede_modificar and not d.anulado_en %}
-<div class="tarjeta">
+<div class="card card-body">
   <h2>Registro manual</h2>
-  <a class="btn" href="/registro-manual/{{ d.id }}/editar">Editar</a>
+  <a class="btn btn-primary" href="/registro-manual/{{ d.id }}/editar">Editar</a>
   <form method="post" action="/registro-manual/{{ d.id }}/adjunto" enctype="multipart/form-data" style="margin-top:.8rem">
     <input type="hidden" name="csrf" value="{{ csrf_token(request) }}">
     <label for="adjunto">{{ 'Reemplazar' if d.adjunto_archivo else 'Adjuntar' }} archivo de respaldo (PDF o imagen)</label>
     <input id="adjunto" name="adjunto" type="file" accept=".pdf,.png,.jpg,.jpeg" required>
-    <button class="btn sec" type="submit" style="margin-top:.5rem">Subir respaldo</button>
+    <button class="btn btn-outline-secondary" type="submit" style="margin-top:.5rem">Subir respaldo</button>
   </form>
-  <form method="post" action="/registro-manual/{{ d.id }}/anular" class="filtros" style="margin-top:.8rem" onsubmit="return confirm('¿Anular este registro? No se puede deshacer.');">
+  <form method="post" action="/registro-manual/{{ d.id }}/anular" class="filtros" style="margin-top:.8rem" data-confirmar="¿Anular este registro? No se puede deshacer." data-peligro>
     <input type="hidden" name="csrf" value="{{ csrf_token(request) }}">
     <div><label for="motivo-anulacion">Motivo de anulación</label><input id="motivo-anulacion" name="motivo" maxlength="300" required></div>
-    <div class="accion"><button class="btn peligro" type="submit">Anular</button></div>
+    <div class="accion"><button class="btn btn-outline-danger" type="submit">Anular</button></div>
   </form>
 </div>
 {% endif %}
 
 {% if d.origen == 'escaneado' and escaneo_id and not d.anulado_en %}
-<div class="tarjeta">
+<div class="card card-body">
   <h2>Factura escaneada</h2>
   <p class="muted">Si se registró con un dato equivocado, anúlela y vuelva a subir el archivo.</p>
-  <form method="post" action="/facturas-escaneadas/{{ escaneo_id }}/anular" class="filtros" onsubmit="return confirm('¿Anular este documento? No se puede deshacer.');">
+  <form method="post" action="/facturas-escaneadas/{{ escaneo_id }}/anular" class="filtros" data-confirmar="¿Anular este documento? No se puede deshacer." data-peligro>
     <input type="hidden" name="csrf" value="{{ csrf_token(request) }}">
     <input type="hidden" name="volver" value="documento">
     <div><label for="motivo-anulacion-ocr">Motivo de anulación</label><input id="motivo-anulacion-ocr" name="motivo" minlength="3" maxlength="300" required></div>
-    <div class="accion"><button class="btn peligro" type="submit">Anular</button></div>
+    <div class="accion"><button class="btn btn-outline-danger" type="submit">Anular</button></div>
   </form>
 </div>
 {% endif %}
 
-<div class="tarjeta">
+<div class="card card-body">
   <h2>Archivos originales (cifrados en el servidor)</h2>
-  {% if d.adjunto_archivo %}<a class="btn sec" href="/documentos/{{ d.id }}/adjunto">Descargar respaldo ({{ d.adjunto_tipo|upper }})</a>{% endif %}
-  {% if d.xml_archivo %}<a class="btn sec" href="/documentos/{{ d.id }}/archivo/xml">Descargar XML</a>{% endif %}
-  {% if d.ride_archivo %}<a class="btn sec" href="/documentos/{{ d.id }}/archivo/ride">Descargar RIDE (PDF)</a>{% endif %}
+  {% if d.adjunto_archivo %}<a class="btn btn-outline-secondary" href="/documentos/{{ d.id }}/adjunto">Descargar respaldo ({{ d.adjunto_tipo|upper }})</a>{% endif %}
+  {% if d.xml_archivo %}<a class="btn btn-outline-secondary" href="/documentos/{{ d.id }}/archivo/xml">Descargar XML</a>{% endif %}
+  {% if d.ride_archivo %}<a class="btn btn-outline-secondary" href="/documentos/{{ d.id }}/archivo/ride">Descargar RIDE (PDF)</a>{% endif %}
   {% if not d.xml_archivo and not d.ride_archivo and not d.adjunto_archivo %}<p class="muted">Este documento no tiene archivos originales.</p>{% endif %}
   {% if puede_modificar and d.origen == 'manual' %}
-  <form method="post" action="/documentos/{{ d.id }}/eliminar" style="margin-top:1rem" onsubmit="return confirm('¿Eliminar este documento? Se conserva en la bitácora (borrado lógico).');">
+  <form method="post" action="/documentos/{{ d.id }}/eliminar" style="margin-top:1rem" data-confirmar="¿Eliminar este documento? Se conserva en la bitácora (borrado lógico)." data-peligro>
     <input type="hidden" name="csrf" value="{{ csrf_token(request) }}">
-    <button class="btn peligro" type="submit">Eliminar documento</button>
+    <button class="btn btn-outline-danger" type="submit">Eliminar documento</button>
   </form>
   {% endif %}
 </div>

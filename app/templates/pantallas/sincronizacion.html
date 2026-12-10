@@ -1,17 +1,17 @@
 {% extends "pantallas/base_app.html" %}
 {% block subtitulo %}Descarga de comprobantes desde el portal del SRI. Se ejecuta en segundo plano.{% endblock %}
 {% block cuerpo %}
-{% if simulado %}<div class="alerta info">Modo de práctica: el portal configurado es un <strong>simulador</strong>, no el SRI real (<code>SRI_PORTAL=simulado</code>).</div>{% endif %}
+{% if simulado %}<div class="alert alert-info">Modo de práctica: el portal configurado es un <strong>simulador</strong>, no el SRI real (<code>SRI_PORTAL=simulado</code>).</div>{% endif %}
 {% for a in avisos %}
-<div class="alerta error" role="alert">
+<div class="alert alert-danger" role="alert">
   <strong>Se requiere su intervención</strong> — {{ a.contribuyente.nombre }} ({{ a.tipo_documento and tipos.get(a.tipo_documento, a.tipo_documento) }}, {{ a.finalizado_en|fecha_hora }} UTC): {{ a.mensaje }}
-  <form method="post" action="/sincronizacion-sri/{{ a.id }}/reintentar" style="display:inline"><input type="hidden" name="csrf" value="{{ csrf_token(request) }}"><button class="btn sec" type="submit">Reintentar</button></form>
-  <form method="post" action="/sincronizacion-sri/{{ a.id }}/atender" style="display:inline"><input type="hidden" name="csrf" value="{{ csrf_token(request) }}"><button class="btn sec" type="submit">Entendido</button></form>
+  <form method="post" action="/sincronizacion-sri/{{ a.id }}/reintentar" style="display:inline"><input type="hidden" name="csrf" value="{{ csrf_token(request) }}"><button class="btn btn-outline-secondary" type="submit">Reintentar</button></form>
+  <form method="post" action="/sincronizacion-sri/{{ a.id }}/atender" style="display:inline"><input type="hidden" name="csrf" value="{{ csrf_token(request) }}"><button class="btn btn-outline-secondary" type="submit">Entendido</button></form>
 </div>
 {% endfor %}
-{% if not cifrado_ok %}<div class="alerta error">Falta la clave de cifrado del servidor (ENCRYPTION_KEY): no se pueden sincronizar ni cargar comprobantes.</div>{% endif %}
+{% if not cifrado_ok %}<div class="alert alert-danger">Falta la clave de cifrado del servidor (ENCRYPTION_KEY): no se pueden sincronizar ni cargar comprobantes.</div>{% endif %}
 
-<div class="tarjeta seccion recomendada">
+<div class="card card-body seccion recomendada">
   <header>
   <h2>Descargar por claves de acceso (recomendado)</h2>
   <p class="muted">No necesita guardar su clave del SRI en este sistema.</p>
@@ -29,11 +29,11 @@
       <div><label for="k-reporte">Reporte del SRI (.txt)</label><input id="k-reporte" name="reporte" type="file" accept=".txt,.csv"></div>
       <div><label for="k-claves">O pegue las claves de acceso</label><textarea id="k-claves" name="claves" rows="3"></textarea></div>
     </div>
-    <div class="acciones"><button class="btn" type="submit" {{ 'disabled' if not contribuyentes }}>Descargar XML</button></div>
+    <div class="acciones"><button class="btn btn-primary" type="submit" {{ 'disabled' if not contribuyentes }}>Descargar XML</button></div>
   </form>
 </div>
 
-<div class="tarjeta seccion">
+<div class="card card-body seccion">
   <header>
   <h2>Sincronización con el portal (web scraping, experimental)</h2>
   {% if not simulado %}<p class="muted">Con el navegador visible, usted resuelve en la ventana cualquier verificación (captcha) y pulsa «Consultar» si se le pide; el sistema no la elude. Si guardó sus credenciales en Contribuyentes, el sistema las escribe solo; si no, inicia sesión usted. Pruebe con pocos días.</p>{% endif %}
@@ -62,11 +62,11 @@
     </div>
     <p><label class="casilla"><input type="checkbox" name="asistido" value="1" {{ 'checked' if not simulado }}> Navegador visible (asistido)</label></p>
     <p class="muted">«Sincronizar ahora» descarga de inmediato. Si además elige una frecuencia, se programan las siguientes ejecuciones (hora del servidor; cada una revisa desde el mes anterior hasta hoy y omite lo ya descargado).</p>
-    <div class="acciones"><button class="btn" type="submit" {{ 'disabled' if not contribuyentes }}>Sincronizar ahora</button></div>
+    <div class="acciones"><button class="btn btn-primary" type="submit" {{ 'disabled' if not contribuyentes }}>Sincronizar ahora</button></div>
   </form>
 </div>
 
-<div class="tarjeta seccion">
+<div class="card card-body seccion">
   <header>
   <h2>Cargar XML manualmente</h2>
   <p class="muted">Para probar sin el portal o cuando el SRI le entregue los archivos: suba uno o varios XML (o un .zip) y, si los tiene, los PDF (RIDE) con el mismo nombre. Se leen sin IA, se guardan cifrados y se omiten los repetidos por su clave de acceso.</p>
@@ -78,12 +78,12 @@
         <select id="x-contribuyente" name="contribuyente_id">{% for c in contribuyentes %}<option value="{{ c.id }}">{{ c.identificacion }} · {{ c.nombre }}</option>{% endfor %}</select></div>
       <div><label for="x-archivos">Archivos (.xml, .pdf o .zip)</label><input id="x-archivos" name="archivos" type="file" multiple accept=".xml,.pdf,.zip"></div>
     </div>
-    <div class="acciones"><button class="btn" type="submit" {{ 'disabled' if not contribuyentes }}>Importar</button></div>
+    <div class="acciones"><button class="btn btn-primary" type="submit" {{ 'disabled' if not contribuyentes }}>Importar</button></div>
   </form>
 </div>
 
 {% if programaciones %}
-<div class="tarjeta tabla-wrap">
+<div class="card card-body tabla-wrap">
   <h2>Programaciones</h2>
   <table>
     <thead><tr><th>Contribuyente</th><th>Tipo</th><th>Frecuencia</th><th>Próxima ejecución</th><th>Última</th><th>Estado</th><th></th></tr></thead>
@@ -95,7 +95,7 @@
         <td>{{ p.proxima_ejecucion|fecha_hora if p.activa else '—' }}</td>
         <td>{{ p.ultima_ejecucion|fecha_hora }}{% if p.ultimo_estado %} · {{ estados.get(p.ultimo_estado, p.ultimo_estado) }}{% endif %}</td>
         <td>{% if p.activa %}<span class="etiqueta ok">Activa</span>{% else %}<span class="etiqueta av" title="{{ p.pausada_motivo or '' }}">Pausada</span>{% endif %}</td>
-        <td><form method="post" action="/sincronizacion-sri/programaciones/{{ p.id }}/{{ 'pausar' if p.activa else 'reanudar' }}"><input type="hidden" name="csrf" value="{{ csrf_token(request) }}"><button class="btn sec" type="submit">{{ 'Pausar' if p.activa else 'Reanudar' }}</button></form></td>
+        <td><form method="post" action="/sincronizacion-sri/programaciones/{{ p.id }}/{{ 'pausar' if p.activa else 'reanudar' }}"><input type="hidden" name="csrf" value="{{ csrf_token(request) }}"><button class="btn btn-outline-secondary" type="submit">{{ 'Pausar' if p.activa else 'Reanudar' }}</button></form></td>
       </tr>
       {% if not p.activa and p.pausada_motivo %}<tr class="detalle-fila"><td colspan="7">{{ p.pausada_motivo }}</td></tr>{% endif %}
       {% endfor %}
@@ -104,7 +104,7 @@
 </div>
 {% endif %}
 
-<div class="tarjeta tabla-wrap" id="bitacora">
+<div class="card card-body tabla-wrap" id="bitacora">
   {% if hay_activas %}<span id="hay-activas" hidden></span>{% endif %}
   <h2>Bitácora de sincronizaciones</h2>
   <table>

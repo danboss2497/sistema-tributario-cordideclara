@@ -1,24 +1,21 @@
-<!doctype html>
-<html lang="es">
+{% from "_marca.html" import marca %}<!doctype html>
+<html lang="es" data-bs-theme="light">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+{% include "_cabeza.html" %}
   <title>{% block titulo %}{% endblock %} · {{ app_name }}</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b5c66'/%3E%3Cpath d='M9 22V10h5a4 4 0 010 8h-5' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="/static/css/estilos.css">
-  <script src="/static/js/app.js" defer></script>
 </head>
 <body>
   <div class="acceso">
     <aside class="acceso-marca">
-      {% include "_marca.html" %}
+      {{ marca(clara=true, enlace="/login") }}
       <div>
-        <p class="acceso-lema">Sus comprobantes, <em>clasificados</em> y en orden.</p>
-        <p>Facturas del SRI, gastos por categoría y reportes de cada contribuyente en un solo lugar.</p>
+        <div class="acceso-sello">Instituto Universitario Cordillera · Proyecto Integrador</div>
+        <p class="acceso-lema">Sus comprobantes del SRI, <em>listos</em> para declarar.</p>
+        <p>Facturas electrónicas, gastos personales deducibles y reportes de cada contribuyente en un solo lugar.</p>
         <ul class="acceso-puntos">
-          <li>Descarga y lee sus comprobantes electrónicos del SRI</li>
-          <li>Sugiere la categoría de cada gasto y le deja confirmar</li>
-          <li>Reportes listos para exportar a Excel, PDF y CSV</li>
+          <li><i class="bi bi-cloud-arrow-down" aria-hidden="true"></i><span>Descarga y lee sus comprobantes electrónicos del SRI</span></li>
+          <li><i class="bi bi-tags" aria-hidden="true"></i><span>Sugiere la categoría de cada gasto y le deja confirmar</span></li>
+          <li><i class="bi bi-file-earmark-bar-graph" aria-hidden="true"></i><span>Reportes listos para exportar a Excel, PDF y CSV</span></li>
         </ul>
       </div>
       <figure class="clave">
@@ -36,9 +33,11 @@
         </ol>
       </figure>
     </aside>
-    <main class="acceso-form">
+    <main class="acceso-form position-relative" id="principal">
+      <button type="button" class="boton-icono tema-flotante" data-cambiar-tema aria-label="Cambiar entre modo claro y oscuro"><i class="bi bi-moon-stars" aria-hidden="true"></i></button>
       <div class="auth-caja">
         {% block contenido %}{% endblock %}
+        <p class="auth-legal">Al ingresar acepta el tratamiento de sus datos según el consentimiento de cada contribuyente. {{ app_name }} no sustituye la declaración oficial ante el SRI.</p>
       </div>
     </main>
   </div>

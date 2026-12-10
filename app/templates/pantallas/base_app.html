@@ -1,45 +1,81 @@
-{% from "pantallas/_iconos.html" import icono %}<!doctype html>
-<html lang="es">
+{% from "_marca.html" import marca %}<!doctype html>
+<html lang="es" data-bs-theme="light">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+{% include "_cabeza.html" %}
   <title>{{ titulo }} · {{ app_name }}</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b5c66'/%3E%3Cpath d='M9 22V10h5a4 4 0 010 8h-5' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="/static/css/estilos.css">
-  <script src="/static/js/app.js" defer></script>
   {% block cabeza %}{% endblock %}
 </head>
 <body>
 <a class="saltar" href="#principal">Saltar al contenido</a>
 <div class="app">
-  <aside class="lateral" id="lateral">
-    {% include "_marca.html" %}
-    <nav aria-label="Menú principal">
-      {% for ruta, _, nombre, _icono in menu %}
-      <a href="{{ ruta }}" class="{{ 'activo' if ruta == ruta_actual }}"{% if ruta == ruta_actual %} aria-current="page"{% endif %}>{{ icono(ruta) }}{{ nombre }}</a>
+  <aside class="lateral offcanvas-lg offcanvas-start" id="lateral" tabindex="-1" aria-label="Menú principal">
+    <div class="offcanvas-header">
+      {{ marca(clara=true) }}
+      <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#lateral" aria-label="Cerrar menú"></button>
+    </div>
+    <nav aria-label="Menú principal" id="menu-principal">
+      {% set grupo = namespace(actual="") %}
+      {% for ruta, _, nombre, icono, seccion in menu %}
+      {% if seccion != grupo.actual %}{% set grupo.actual = seccion %}<div class="seccion-menu" aria-hidden="true">{{ seccion }}</div>{% endif %}
+      <a href="{{ ruta }}" class="{{ 'activo' if ruta == ruta_actual }}" data-icono="{{ icono }}"{% if ruta == ruta_actual %} aria-current="page"{% endif %}><i class="bi {{ icono }}" aria-hidden="true"></i>{{ nombre }}</a>
       {% endfor %}
     </nav>
     <div class="usuario">
-      <strong>{{ usuario.nombre }}</strong><span>{{ usuario.correo }}</span><br><span>{{ rol_etiqueta }}</span>
+      <strong>{{ usuario.nombre }}</strong><span>{{ usuario.correo }}</span><br><span class="rol">{{ rol_etiqueta }}</span>
       <form method="post" action="/logout">
         <input type="hidden" name="csrf" value="{{ csrf_token(request) }}">
-        <button class="btn sec" type="submit">Cerrar sesión</button>
+        <button class="btn btn-outline-secondary btn-sm" type="submit"><i class="bi bi-box-arrow-right" aria-hidden="true"></i>Cerrar sesión</button>
       </form>
     </div>
   </aside>
-  <div class="velo"></div>
   <div class="contenido">
-    <div class="barra"><button type="button" id="btn-menu" aria-label="Abrir menú" aria-controls="lateral" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><strong>{{ titulo }}</strong></div>
-    <main id="principal">
+    <header class="barra">
+      <button type="button" class="boton-icono d-lg-none" id="btn-menu" data-bs-toggle="offcanvas" data-bs-target="#lateral" aria-label="Abrir menú" aria-controls="lateral" aria-expanded="false"><i class="bi bi-list" aria-hidden="true"></i></button>
+      <span class="marca-movil d-lg-none">{{ marca(subtitulo=false) }}</span>
+      <button type="button" class="btn btn-outline-secondary buscar ms-lg-0 ms-auto" data-bs-toggle="modal" data-bs-target="#paleta" aria-label="Buscar o ir a una pantalla (Ctrl+K)"><i class="bi bi-search" aria-hidden="true"></i><span>Buscar o ir a…</span><kbd class="atajo">Ctrl K</kbd></button>
+      <span class="ms-lg-auto d-none d-lg-inline"></span>
+      <button type="button" class="boton-icono" data-cambiar-tema aria-label="Cambiar entre modo claro y oscuro"><i class="bi bi-moon-stars" aria-hidden="true"></i></button>
+    </header>
+    <main id="principal" tabindex="-1">
       <div class="cabecera">
-        <div><h1>{{ titulo }}{% if demo %}<span class="demo">Maqueta</span>{% endif %}</h1>
+        <div><div class="migas" aria-hidden="true">{{ app_name }} / {{ titulo }}</div><h1>{{ titulo }}{% if demo %}<span class="demo">Maqueta</span>{% endif %}</h1>
         <p>{% block subtitulo %}{% endblock %}</p></div>
         <div>{% block acciones %}{% endblock %}</div>
       </div>
-      {% for tipo, texto in mensajes(request) %}<div class="alerta {{ tipo }}" role="{{ 'alert' if tipo == 'error' else 'status' }}">{{ texto }}</div>{% endfor %}
+      {% for tipo, texto in mensajes(request) %}<div class="alert alert-{{ {'error': 'danger', 'ok': 'success', 'info': 'info'}.get(tipo, 'info') }}" data-flash="{{ tipo }}" role="{{ 'alert' if tipo == 'error' else 'status' }}"><div>{{ texto }}</div></div>{% endfor %}
       {% block cuerpo %}{% endblock %}
     </main>
+    <footer class="pie"><span>{{ app_name }} · Instituto Universitario Cordillera</span><span>Clasifica y organiza información; no sustituye la asesoría tributaria ni la declaración oficial ante el SRI.</span></footer>
   </div>
 </div>
+<nav class="barra-inferior" aria-label="Accesos rápidos">
+  {% for ruta, _, nombre, icono, _g in menu if ruta in ('/panel', '/documentos', '/reportes') %}
+  <a class="{{ 'activo' if ruta == ruta_actual }}" href="{{ ruta }}"><i class="bi {{ icono }}" aria-hidden="true"></i>{{ nombre }}</a>
+  {% endfor %}
+  <button type="button" data-bs-toggle="offcanvas" data-bs-target="#lateral" aria-controls="lateral"><i class="bi bi-three-dots" aria-hidden="true"></i>Más</button>
+</nav>
+<div class="modal fade paleta" id="paleta" tabindex="-1" aria-labelledby="paleta-titulo" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <h2 class="solo-lector" id="paleta-titulo">Buscar o ir a una pantalla</h2>
+      <div class="position-relative">
+        <i class="bi bi-search lupa" aria-hidden="true"></i>
+        <input type="search" id="paleta-buscar" placeholder="Escriba una pantalla o una acción…" autocomplete="off" aria-label="Buscar pantalla o acción" aria-controls="paleta-lista" role="combobox" aria-expanded="true">
+      </div>
+      <ul id="paleta-lista" role="listbox" aria-label="Resultados"></ul>
+      <template id="paleta-acciones">
+        {% if puede_modificar %}
+        <a class="accion-paleta" href="/contribuyentes/nuevo" data-icono="bi-person-plus" data-grupo="Acción">Nuevo contribuyente</a>
+        <a class="accion-paleta" href="/registro-manual" data-icono="bi-receipt" data-grupo="Acción">Registrar una factura a mano</a>
+        <a class="accion-paleta" href="/facturas-escaneadas" data-icono="bi-cloud-upload" data-grupo="Acción">Subir facturas escaneadas</a>
+        {% endif %}
+        <a class="accion-paleta" href="/documentos?estado=requiere_revision" data-icono="bi-exclamation-diamond" data-grupo="Atajo">Documentos que requieren revisión</a>
+        <a class="accion-paleta" href="/reportes?tipo=referencia" data-icono="bi-speedometer2" data-grupo="Atajo">Uso del límite anual de gastos</a>
+      </template>
+      <div class="pie-paleta"><span><kbd class="atajo">↑</kbd> <kbd class="atajo">↓</kbd> moverse</span><span><kbd class="atajo">Enter</kbd> abrir</span><span><kbd class="atajo">Esc</kbd> cerrar</span></div>
+    </div>
+  </div>
+</div>
+{% block pie_scripts %}{% endblock %}
 </body>
 </html>

@@ -1,14 +1,14 @@
 {% extends "pantallas/base_app.html" %}
 {% block subtitulo %}Tokens y costo estimado por usuario y mes. El cobro real lo muestra su cuenta de OpenAI.{% endblock %}
-{% block acciones %}<a class="btn sec" href="/documentos">← Volver a documentos</a>{% endblock %}
+{% block acciones %}<a class="btn btn-outline-secondary" href="/documentos">← Volver a documentos</a>{% endblock %}
 {% block cuerpo %}
-<div class="tarjeta">
+<div class="card card-body">
   <p>Mes {{ periodo }} (UTC). Su consumo estimado: <strong>US$ {{ '%.4f'|format(mio) }}</strong> de {{ '%.2f'|format(limite) }}.
   {% if todos is not none %}Todo el sistema: <strong>US$ {{ '%.4f'|format(todos) }}</strong> de {{ '%.2f'|format(limite_global) }}.{% endif %}</p>
   <p class="muted">Modelo configurado: <code>{{ modelo }}</code> · US$ {{ precio_entrada }} por millón de tokens de entrada y {{ precio_salida }} de salida.
   {% if not precio_configurado %}<span class="etiqueta av">Sin precio configurado para este modelo: se usa uno alto por prudencia (IA_PRECIOS).</span>{% endif %}</p>
 </div>
-<div class="tarjeta tabla-wrap">
+<div class="card card-body tabla-wrap">
   <table>
     <thead><tr><th>Mes</th><th>Usuario</th><th>Modelo</th><th class="num">Llamadas</th><th class="num">Tokens entrada</th><th class="num">Tokens salida</th><th class="num">Costo estimado (US$)</th></tr></thead>
     <tbody>

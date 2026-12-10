@@ -1,0 +1,11 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 80" role="img" aria-labelledby="t">
+  <title id="t">CordiDeclara</title>
+  <g transform="translate(8 8)">
+    <rect width="64" height="64" rx="15" fill="#0b3437"/>
+    <path d="M8 54 24 26l8 12 10-18 14 34Z" fill="#ffffff"/>
+    <path d="M24 26l-4.2 7.4 4.2-1.6 3.4 2.4ZM42 20l-4.6 8.3 4.6-1.8 3.8 2.6Z" fill="#cfe3e0"/>
+    <circle cx="16" cy="15" r="6" fill="#e3b649"/>
+  </g>
+  <text x="88" y="50" font-family="Sora, 'Segoe UI', sans-serif" font-size="30" letter-spacing="-0.6" fill="#0b3437"><tspan font-weight="600">Cordi</tspan><tspan font-weight="700" fill="#0f6b66">Declara</tspan></text>
+  <text x="89" y="68" font-family="'IBM Plex Mono', Consolas, monospace" font-size="9" letter-spacing="2.2" fill="#55696a">GESTIÓN TRIBUTARIA · SRI</text>
+</svg>

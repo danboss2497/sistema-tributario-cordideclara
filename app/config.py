@@ -52,7 +52,7 @@ def clave_de_sesion(valor: str) -> str:
 
 
 class Settings:
-    APP_NAME = "Proyecto Integrador Tributario"
+    APP_NAME = "CordiDeclara"
     SECRET_KEY = clave_de_sesion(os.getenv("SECRET_KEY", ""))
     DATABASE_URL = os.getenv("DATABASE_URL", f"sqlite:///{BASE_DIR / 'data' / 'app.db'}")
     SESSION_MAX_AGE = int(os.getenv("SESSION_MAX_AGE_MINUTES", "30")) * 60  # cierre por inactividad

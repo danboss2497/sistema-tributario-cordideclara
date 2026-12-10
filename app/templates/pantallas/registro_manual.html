@@ -1,26 +1,26 @@
 {% extends "pantallas/base_app.html" %}
 {% block subtitulo %}Ingreso manual de facturas{{ ' (venta o compra)' if permitir_compras else ' de venta' }}, notas de crédito de venta y retenciones de compra.{% endblock %}
-{% block acciones %}{% if doc %}<a class="btn sec" href="/documentos/{{ doc.id }}">← Volver al documento</a>{% elif c %}<a class="btn sec" href="#excel">Subir archivo Excel</a>{% endif %}{% endblock %}
+{% block acciones %}{% if doc %}<a class="btn btn-outline-secondary" href="/documentos/{{ doc.id }}">← Volver al documento</a>{% elif c %}<a class="btn btn-outline-secondary" href="#excel">Subir archivo Excel</a>{% endif %}{% endblock %}
 {% block cuerpo %}
 {% if not c %}
-<div class="tarjeta"><p>Primero cree un contribuyente activo en <a href="/contribuyentes">Contribuyentes</a>.</p></div>
+<div class="card card-body"><p>Primero cree un contribuyente activo en <a href="/contribuyentes">Contribuyentes</a>.</p></div>
 {% else %}
 {% if not doc %}
 <form method="get" action="/registro-manual" class="filtros">
   <input type="hidden" name="tipo" value="{{ tipo }}">
   <div><label for="r-contrib">Contribuyente activo</label><select id="r-contrib" name="contribuyente" data-enviar-al-cambiar>{% for x in contribuyentes %}<option value="{{ x.id }}" {{ 'selected' if x.id == c.id }}>{{ x.nombre }} · {{ x.identificacion }}</option>{% endfor %}</select></div>
-  <div class="accion"><button class="btn sec" type="submit">Usar</button></div>
+  <div class="accion"><button class="btn btn-outline-secondary" type="submit">Usar</button></div>
 </form>
 <div class="pestanas">{% for k, nombre in tipos_registro.items() %}<a class="{{ 'activo' if k == tipo }}" href="/registro-manual?tipo={{ k }}&contribuyente={{ c.id }}">{{ nombre }}</a>{% endfor %}</div>
 {% endif %}
 
 {% if errores %}
-<div class="alerta error" role="alert"><strong>No se guardó. Revise:</strong>
+<div class="alert alert-danger" role="alert"><strong>No se guardó. Revise:</strong>
   <ul>{% for e in errores %}<li>{% if e.linea is not none %}Línea {{ e.linea + 1 }} · {% endif %}{{ e.campo|replace('_', ' ') }}: {{ e.mensaje }}</li>{% endfor %}</ul>
 </div>
 {% endif %}
 
-<div class="tarjeta">
+<div class="card card-body">
   <h2>{{ 'Editar ' if doc }}{{ tipos_registro[tipo] }}{{ ' ' ~ doc.numero if doc }} <span class="muted">· {{ c.nombre }}</span></h2>
   <form method="post" action="{{ '/registro-manual/' ~ doc.id ~ '/editar' if doc else '/registro-manual' }}" enctype="multipart/form-data">
     <input type="hidden" name="csrf" value="{{ csrf_token(request) }}">
@@ -74,7 +74,7 @@
       </tr>{% endfor %}</tbody>
       {% endif %}
     </table></div>
-    <button class="btn sec" type="button" data-agregar-linea>+ Agregar línea</button>
+    <button class="btn btn-outline-secondary" type="button" data-agregar-linea>+ Agregar línea</button>
 
     {% if tipo != 'retencion' %}
     <div class="form-grid">
@@ -89,25 +89,25 @@
 
     <label for="adjunto">Archivo de respaldo (PDF o imagen, máximo {{ '%g'|format(max_adjunto) }} MB, opcional){% if doc and doc.adjunto_archivo %} — reemplaza al actual{% endif %}</label>
     <input id="adjunto" name="adjunto" type="file" accept=".pdf,.png,.jpg,.jpeg">
-    <div class="acciones"><button class="btn" type="submit">{{ 'Guardar cambios' if doc else 'Guardar registro' }}</button></div>
+    <div class="acciones"><button class="btn btn-primary" type="submit">{{ 'Guardar cambios' if doc else 'Guardar registro' }}</button></div>
   </form>
 </div>
 
 {% if not doc %}
-<div class="tarjeta" id="excel">
+<div class="card card-body" id="excel">
   <h2>Subir desde Excel</h2>
-  <p><a class="btn sec" href="/registro-manual/plantilla/{{ tipo }}">Descargar plantilla</a></p>
+  <p><a class="btn btn-outline-secondary" href="/registro-manual/plantilla/{{ tipo }}">Descargar plantilla</a></p>
   <p class="muted">Solo .xlsx, máximo {{ '%g'|format(max_excel) }} MB y {{ max_filas }} filas. Primero verá una vista previa; nada se guarda hasta confirmar.</p>
   <form method="post" action="/registro-manual/importar" enctype="multipart/form-data">
     <input type="hidden" name="csrf" value="{{ csrf_token(request) }}">
     <input type="hidden" name="tipo" value="{{ tipo }}">
     <input type="hidden" name="contribuyente_id" value="{{ c.id }}">
     <input type="file" name="archivo" accept=".xlsx" required aria-label="Archivo Excel">
-    <div class="acciones"><button class="btn" type="submit">Revisar archivo</button></div>
+    <div class="acciones"><button class="btn btn-primary" type="submit">Revisar archivo</button></div>
   </form>
 </div>
 
-<div class="tarjeta tabla-wrap">
+<div class="card card-body tabla-wrap">
   <h2>Registros manuales recientes</h2>
   <table><thead><tr><th>Fecha</th><th>Número</th><th>Operación</th><th>Cliente / proveedor</th><th class="num">Total</th><th>Estado</th><th>Origen</th></tr></thead><tbody>
     {% for d in recientes %}<tr><td>{{ d.fecha_emision.strftime('%Y-%m-%d') }}</td><td><a href="/documentos/{{ d.id }}">{{ d.numero }}</a></td><td>{{ operaciones[d.operacion] }}</td><td>{{ d.contraparte }}</td><td class="num">{{ d.importe_firmado|dinero }}</td>

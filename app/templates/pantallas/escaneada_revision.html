@@ -1,7 +1,7 @@
 {% extends "pantallas/base_app.html" %}
 {% block subtitulo %}Verifique cada dato contra la imagen original antes de validar: la lectura automática puede equivocarse.{% endblock %}
 {% block cabeza %}{% if en_marcha %}<meta http-equiv="refresh" content="4">{% endif %}{% endblock %}
-{% block acciones %}<a class="btn sec" href="/facturas-escaneadas">← Volver a la lista</a>{% endblock %}
+{% block acciones %}<a class="btn btn-outline-secondary" href="/facturas-escaneadas">← Volver a la lista</a>{% endblock %}
 {% macro campo(nombre, tipo='text') %}
   <div class="{{ 'dudoso' if editable and (nombre in avisos_por_campo or (nombre in confianzas and confianzas[nombre] < umbral)) }}">
     <label for="c-{{ nombre }}">{{ campos[nombre][0] }}</label>
@@ -13,55 +13,55 @@
   </div>
 {% endmacro %}
 {% block cuerpo %}
-<div class="tarjeta">
+<div class="card card-body">
   <h2>{{ e.nombre_original }} <span class="etiqueta {{ {'validado': 'ok', 'por_revisar': 'av', 'rechazado': 'er', 'error': 'er', 'duplicado': 'av', 'anulado': 'er'}.get(e.estado, '') }}">{{ estados.get(e.estado, e.estado) }}</span></h2>
   <p class="muted">{{ e.contribuyente.nombre }} · lectura: {{ motores.get(e.motor, '—') }}{% if e.confianza is not none %} · confianza {{ (e.confianza * 100)|round|int }} %{% endif %}
     {% if e.llamadas_ia %} · {{ e.llamadas_ia }} llamada(s) a OpenAI, US$ {{ '%.5f'|format(e.costo_ia_usd) }} estimados{% endif %}</p>
-  {% if e.estado in ('en_cola', 'procesando') %}<div class="alerta info">Leyendo en segundo plano; la página se actualiza sola.</div>{% endif %}
+  {% if e.estado in ('en_cola', 'procesando') %}<div class="alert alert-info">Leyendo en segundo plano; la página se actualiza sola.</div>{% endif %}
   {% if e.motivo %}<div class="alerta {{ 'error' if e.estado in ('rechazado', 'error') else 'info' }}">{{ e.motivo }}</div>{% endif %}
-  {% for a in avisos %}<div class="alerta info">{{ a }}</div>{% endfor %}
-  {% if explicacion %}<div class="alerta error">{{ explicacion }}</div>{% endif %}
+  {% for a in avisos %}<div class="alert alert-info">{{ a }}</div>{% endfor %}
+  {% if explicacion %}<div class="alert alert-danger">{{ explicacion }}</div>{% endif %}
   {% if previo %}<p>Documento que coincide: <a href="/documentos/{{ previo.id }}">{{ previo.numero }}</a>.</p>{% endif %}
   {% if errores and editable %}
-  <div class="alerta error" role="alert"><strong>No se puede validar todavía:</strong>
+  <div class="alert alert-danger" role="alert"><strong>No se puede validar todavía:</strong>
     <ul>{% for x in errores %}<li>{% if x.linea is not none %}Ítem {{ x.linea + 1 }} · {% endif %}{{ campos[x.campo][0] if x.campo in campos and x.linea is none else x.campo }}: {{ x.mensaje }}</li>{% endfor %}</ul></div>
   {% endif %}
-  {% if avisos_de_lineas %}<div class="alerta info">{% for x in avisos_de_lineas %}<div>Ítem {{ x.linea + 1 }}: {{ x.mensaje }}</div>{% endfor %}</div>{% endif %}
+  {% if avisos_de_lineas %}<div class="alert alert-info">{% for x in avisos_de_lineas %}<div>Ítem {{ x.linea + 1 }}: {{ x.mensaje }}</div>{% endfor %}</div>{% endif %}
 </div>
 
 {% if doc %}
-<div class="tarjeta" id="resultado-clasificacion">
+<div class="card card-body" id="resultado-clasificacion">
   <h2>Documento registrado</h2>
   <p><a href="/documentos/{{ doc.id }}">Factura {{ doc.numero }}</a> · origen {{ origenes.get(doc.origen, doc.origen) }} · {{ estados_documento.get(doc.estado, doc.estado) }}</p>
-  {% if doc.origen == 'sri' %}<div class="alerta info">El XML del SRI reemplazó los datos de este escaneo (RN-02). El archivo escaneado se conserva.</div>{% endif %}
+  {% if doc.origen == 'sri' %}<div class="alert alert-info">El XML del SRI reemplazó los datos de este escaneo (RN-02). El archivo escaneado se conserva.</div>{% endif %}
   {% if doc.anulado_en %}
-    <div class="alerta error">Anulado el {{ doc.anulado_en|fecha_hora }} (UTC): {{ doc.anulacion_motivo }}. No cuenta en los totales. Para registrar bien la factura, <a href="/facturas-escaneadas">vuelva a subir el archivo</a>.</div>
+    <div class="alert alert-danger">Anulado el {{ doc.anulado_en|fecha_hora }} (UTC): {{ doc.anulacion_motivo }}. No cuenta en los totales. Para registrar bien la factura, <a href="/facturas-escaneadas">vuelva a subir el archivo</a>.</div>
   {% elif clasificable %}
     <p>Categoría: <strong>{{ categoria.nombre if categoria else 'sin asignar todavía' }}</strong>{% if clas and clas.confianza is not none %} · confianza {{ (clas.confianza * 100)|round|int }} %{% endif %}</p>
     {% if clasificando %}<p class="muted">Clasificando en segundo plano…</p>{% endif %}
-    {% if entrada_ia and entrada_ia.estado != 'clasificado' and entrada_ia.mensaje %}<div class="alerta info">{{ entrada_ia.mensaje }}</div>{% endif %}
-    {% if doc.estado == 'requiere_revision' %}<div class="alerta info">Requiere revisión humana (RN-04): ábralo y confirme o corrija la categoría antes de marcarlo «Validado».</div>{% endif %}
+    {% if entrada_ia and entrada_ia.estado != 'clasificado' and entrada_ia.mensaje %}<div class="alert alert-info">{{ entrada_ia.mensaje }}</div>{% endif %}
+    {% if doc.estado == 'requiere_revision' %}<div class="alert alert-info">Requiere revisión humana (RN-04): ábralo y confirme o corrija la categoría antes de marcarlo «Validado».</div>{% endif %}
   {% else %}<p class="muted">Las ventas no son un gasto: no se clasifican.</p>{% endif %}
   {% if puede_anular %}
-  <form method="post" action="/facturas-escaneadas/{{ e.id }}/anular" class="filtros" style="margin-top:.8rem" onsubmit="return confirm('¿Anular este documento? No se puede deshacer.');">
+  <form method="post" action="/facturas-escaneadas/{{ e.id }}/anular" class="filtros" style="margin-top:.8rem" data-confirmar="¿Anular este documento? No se puede deshacer." data-peligro>
     <input type="hidden" name="csrf" value="{{ csrf_token(request) }}">
     <div><label for="motivo-anulacion">Motivo de anulación</label><input id="motivo-anulacion" name="motivo" minlength="3" maxlength="300" required></div>
-    <div class="accion"><button class="btn peligro" type="submit">Anular</button></div>
+    <div class="accion"><button class="btn btn-outline-danger" type="submit">Anular</button></div>
   </form>
   {% endif %}
 </div>
 {% endif %}
 
 <div class="revision">
-  <div class="tarjeta original">
+  <div class="card card-body original">
     <h2>Imagen original</h2>
     {% if e.archivo and e.paginas %}
       {% for n in range(1, e.paginas + 1) %}<img src="/facturas-escaneadas/{{ e.id }}/pagina/{{ n }}" alt="Página {{ n }} del documento escaneado">{% endfor %}
     {% else %}<p class="muted">No hay vista previa.</p>{% endif %}
-    {% if e.archivo %}<a class="btn sec" href="/facturas-escaneadas/{{ e.id }}/original">Descargar original</a>{% endif %}
+    {% if e.archivo %}<a class="btn btn-outline-secondary" href="/facturas-escaneadas/{{ e.id }}/original">Descargar original</a>{% endif %}
   </div>
 
-  <div class="tarjeta">
+  <div class="card card-body">
     <h2>Datos {{ 'extraídos (verificar y editar)' if editable else 'extraídos' }}</h2>
     <form method="post" action="/facturas-escaneadas/{{ e.id }}/guardar" id="revision">
       <input type="hidden" name="csrf" value="{{ csrf_token(request) }}">
@@ -95,7 +95,7 @@
           </tr>{% else %}<tr><td colspan="4" class="muted">Sin ítems.</td></tr>{% endfor %}
         </tbody>
       </table></div>
-      {% if editable %}<button class="btn sec" type="button" data-agregar-linea>Agregar línea</button>{% endif %}
+      {% if editable %}<button class="btn btn-outline-secondary" type="button" data-agregar-linea>Agregar línea</button>{% endif %}
       </fieldset>
       <fieldset><legend>Totales y pago</legend>
       <div class="form-grid">
@@ -109,8 +109,8 @@
       </fieldset>
       {% if editable %}
       <div class="acciones">
-        <button class="btn sec" type="submit" name="accion" value="guardar">Guardar</button>
-        <button class="btn" type="submit" name="accion" value="validar">Validar y registrar</button>
+        <button class="btn btn-outline-secondary" type="submit" name="accion" value="guardar">Guardar</button>
+        <button class="btn btn-primary" type="submit" name="accion" value="validar">Validar y registrar</button>
       </div>
       {% endif %}
     </form>
@@ -118,18 +118,18 @@
 </div>
 
 {% if puede_reprocesar or puede_descartar %}
-<div class="tarjeta">
+<div class="card card-body">
   <h2>Otras acciones</h2>
   {% if editable and previo %}
   <form method="post" action="/facturas-escaneadas/{{ e.id }}/duplicado" style="display:inline">
     <input type="hidden" name="csrf" value="{{ csrf_token(request) }}">
-    <button class="btn" type="submit">Marcar como duplicado</button>
+    <button class="btn btn-primary" type="submit">Marcar como duplicado</button>
   </form>
   {% endif %}
   {% if puede_descartar %}
-  <form method="post" action="/facturas-escaneadas/{{ e.id }}/descartar" style="display:inline" onsubmit="return confirm('¿Descartar este escaneo? Se conserva para auditoría.');">
+  <form method="post" action="/facturas-escaneadas/{{ e.id }}/descartar" style="display:inline" data-confirmar="¿Descartar este escaneo? Se conserva para auditoría." data-peligro>
     <input type="hidden" name="csrf" value="{{ csrf_token(request) }}">
-    <button class="btn peligro" type="submit">Descartar</button>
+    <button class="btn btn-outline-danger" type="submit">Descartar</button>
   </form>
   {% endif %}
   {% if puede_reprocesar %}
@@ -145,14 +145,14 @@
     </select>
     {% endif %}
     <label class="casilla"><input type="checkbox" name="omitir_calidad"> Procesar aunque la calidad parezca baja</label>
-    <button class="btn sec" type="submit">Reprocesar</button>
+    <button class="btn btn-outline-secondary" type="submit">Reprocesar</button>
   </form>
   {% endif %}
 </div>
 {% endif %}
 
 {% if versiones %}
-<div class="tarjeta">
+<div class="card card-body">
   <details><summary>Historial de datos ({{ versiones|length }}): lo extraído y cada corrección</summary>
     <div class="tabla-wrap"><table class="historial">
       <thead><tr><th>Fecha (UTC)</th><th>Tipo</th><th>Motor</th><th>Usuario</th><th>Datos</th></tr></thead>

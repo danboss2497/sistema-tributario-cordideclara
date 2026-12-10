@@ -4,9 +4,9 @@
 {% include "pantallas/_pestanas_config.html" %}
 <form method="get" action="/configuracion/auditoria" class="filtros">
   <div><label for="accion">Filtrar por acción (empieza con)</label><input id="accion" name="accion" value="{{ accion }}" placeholder="ej. contribuyente"></div>
-  <div class="accion"><button class="btn sec" type="submit">Filtrar</button></div>
+  <div class="accion"><button class="btn btn-outline-secondary" type="submit">Filtrar</button></div>
 </form>
-<div class="tarjeta tabla-wrap">
+<div class="card card-body tabla-wrap">
   <table>
     <thead><tr><th>Fecha (UTC)</th><th>Usuario</th><th>Acción</th><th>Entidad</th><th>Detalle</th><th>IP</th></tr></thead>
     <tbody>

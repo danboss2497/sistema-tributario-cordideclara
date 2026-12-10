@@ -1,8 +1,8 @@
 {% extends "pantallas/base_app.html" %}
 {% block subtitulo %}Categorías aprendidas de sus correcciones: se aplican antes de consultar a la IA.{% endblock %}
-{% block acciones %}<a class="btn sec" href="/documentos">← Volver a documentos</a>{% endblock %}
+{% block acciones %}<a class="btn btn-outline-secondary" href="/documentos">← Volver a documentos</a>{% endblock %}
 {% block cuerpo %}
-<div class="tarjeta tabla-wrap">
+<div class="card card-body tabla-wrap">
   <table>
     <thead><tr><th>Contribuyente</th><th>Proveedor</th><th>RUC</th><th>Categoría</th><th class="num">Usos</th><th>Estado</th><th>Acciones</th></tr></thead>
     <tbody>
@@ -15,11 +15,11 @@
         <td style="display:flex;gap:.4rem">
           <form method="post" action="/ia/reglas/{{ r.id }}/{{ 'desactivar' if r.activa else 'activar' }}">
             <input type="hidden" name="csrf" value="{{ csrf_token(request) }}">
-            <button class="btn sec" type="submit">{{ 'Desactivar' if r.activa else 'Activar' }}</button>
+            <button class="btn btn-outline-secondary" type="submit">{{ 'Desactivar' if r.activa else 'Activar' }}</button>
           </form>
-          <form method="post" action="/ia/reglas/{{ r.id }}/eliminar" onsubmit="return confirm('¿Eliminar esta regla?');">
+          <form method="post" action="/ia/reglas/{{ r.id }}/eliminar" data-confirmar="¿Eliminar esta regla?" data-peligro>
             <input type="hidden" name="csrf" value="{{ csrf_token(request) }}">
-            <button class="btn peligro" type="submit">Borrar</button>
+            <button class="btn btn-outline-danger" type="submit">Borrar</button>
           </form>
         </td>
       </tr>

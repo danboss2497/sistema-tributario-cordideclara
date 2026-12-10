@@ -1,7 +1,7 @@
 {% extends "pantallas/base_app.html" %}
 {% block subtitulo %}Resumen de gastos y documentos con sus datos. Para ver el detalle o exportar, vaya a <a href="/reportes">Reportes</a>.{% endblock %}
 {% block cuerpo %}
-<div class="tarjeta">
+<div class="card card-body">
   <h2>Qué hacer ahora</h2>
   <p class="muted">Las filas resaltadas esperan una acción suya; cada una lleva directo a esos comprobantes.</p>
   <ul class="pendientes">
@@ -16,7 +16,7 @@
   <form method="post" action="/ia/clasificar-pendientes">
     <input type="hidden" name="csrf" value="{{ csrf_token(request) }}">
     <input type="hidden" name="desde_panel" value="1">
-    <button class="btn" type="submit">Clasificar pendientes</button>
+    <button class="btn btn-primary" type="submit">Clasificar pendientes</button>
   </form>
   </div>
   {% endif %}
@@ -25,10 +25,10 @@
   {% if contribuyentes|length > 1 %}<div><label for="p-contrib">Contribuyente</label><select id="p-contrib" name="contribuyente" data-enviar-al-cambiar><option value="">Todos</option>{% for c in contribuyentes %}<option value="{{ c.id }}" {{ 'selected' if contribuyente_id == c.id }}>{{ c.nombre }}</option>{% endfor %}</select></div>{% endif %}
   <div><label for="p-anio">Año de los gráficos</label><select id="p-anio" name="anio" data-enviar-al-cambiar>{% for a in anios %}<option value="{{ a }}" {{ 'selected' if graficos and graficos.anio == a }}>{{ a }}</option>{% endfor %}</select></div>
   <div><label for="p-origen">Origen de los documentos</label><select id="p-origen" name="origen" data-enviar-al-cambiar><option value="">Todos</option>{% for k, v in origenes.items() %}<option value="{{ k }}" {{ 'selected' if origen == k }}>{{ v }}</option>{% endfor %}</select></div>
-  <div class="accion"><button class="btn sec" type="submit">Filtrar</button></div>
+  <div class="accion"><button class="btn btn-outline-secondary" type="submit">Filtrar</button></div>
 </form>
 {% if graficos %}{% include "pantallas/_graficos.html" %}{% endif %}
-<div class="tarjeta" id="gasto-real">
+<div class="card card-body" id="gasto-real">
   <h2>Gasto por categoría</h2>
   <p class="muted">Facturas de compra menos sus notas de crédito. Origen: {{ origenes.get(origen, 'Todos') }}.</p>
   {% for g in gasto %}
@@ -43,7 +43,7 @@
   {% else %}<p class="muted">Todavía no hay facturas de compra.</p>{% endfor %}
   {% if notas_sueltas %}<p class="muted">Notas de crédito sin su factura registrada (no restadas): {{ notas_sueltas }}.</p>{% endif %}
 </div>
-<div class="tarjeta tabla-wrap" id="ventas-registradas">
+<div class="card card-body tabla-wrap" id="ventas-registradas">
   <h2>Ventas registradas</h2>
   <p class="muted">Facturas de venta menos notas de crédito de venta. No suman al gasto.</p>
   <table>
@@ -53,7 +53,7 @@
   </table>
   {% if ventas_sueltas %}<p class="muted">Notas de crédito de venta sin su factura registrada (no restadas): {{ ventas_sueltas }}.</p>{% endif %}
 </div>
-<div class="tarjeta tabla-wrap" id="retenciones-registradas">
+<div class="card card-body tabla-wrap" id="retenciones-registradas">
   <h2>Retenciones de compra registradas</h2>
   <p class="muted">Por el periodo fiscal indicado en cada comprobante.</p>
   <table>
@@ -63,3 +63,4 @@
   </table>
 </div>
 {% endblock %}
+{% block pie_scripts %}{% if graficos %}<script src="/static/vendor/chartjs/chart.umd.min.js"></script>{% endif %}{% endblock %}

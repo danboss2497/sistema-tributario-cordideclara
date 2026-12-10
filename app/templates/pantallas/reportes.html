@@ -4,7 +4,7 @@
 <nav class="pestanas" aria-label="Reportes">
   {% for k, v in tipos_reporte.items() %}<a href="/reportes?{{ parametros.replace('tipo=' ~ tipo, 'tipo=' ~ k) }}" class="{{ 'activo' if k == tipo }}">{{ v }}</a>{% endfor %}
 </nav>
-<div class="tarjeta">
+<div class="card card-body">
   <form method="get" action="/reportes" class="filtros">
     <input type="hidden" name="tipo" value="{{ tipo }}">
     {% if contribuyentes|length > 1 %}<div><label for="r-contrib">Contribuyente</label><select id="r-contrib" name="contribuyente"><option value="">Todos</option>{% for c in contribuyentes %}<option value="{{ c.id }}" {{ 'selected' if f.contribuyente_id == c.id }}>{{ c.nombre }}</option>{% endfor %}</select></div>
@@ -12,18 +12,18 @@
     <div><label for="r-anio">Año</label><select id="r-anio" name="anio">{% if tipo != 'referencia' %}<option value="todos" {{ 'selected' if not f.anio }}>Todos</option>{% endif %}{% for a in anios %}<option value="{{ a }}" {{ 'selected' if f.anio == a }}>{{ a }}</option>{% endfor %}</select></div>
     <div><label for="r-mes">{{ 'Acumulado hasta' if tipo == 'referencia' else 'Mes' }}</label><select id="r-mes" name="mes"><option value="">{{ 'Todo el año' if tipo == 'referencia' else 'Todos' }}</option>{% for m in meses %}<option value="{{ loop.index }}" {{ 'selected' if f.mes == loop.index }}>{{ m }}</option>{% endfor %}</select></div>
     <div><label for="r-origen">Origen</label><select id="r-origen" name="origen"><option value="">Todos</option>{% for k, v in origenes.items() %}<option value="{{ k }}" {{ 'selected' if f.origen == k }}>{{ v }}</option>{% endfor %}</select></div>
-    <div class="accion"><button class="btn" type="submit">Ver</button></div>
+    <div class="accion"><button class="btn btn-primary" type="submit">Ver</button></div>
   </form>
   <p class="acciones">Exportar:
-    <a class="btn sec" href="/reportes/exportar/xlsx?{{ parametros }}">Excel</a>
-    <a class="btn sec" href="/reportes/exportar/pdf?{{ parametros }}">PDF</a>
-    <a class="btn sec" href="/reportes/exportar/csv?{{ parametros }}">CSV</a>
+    <a class="btn btn-outline-secondary" href="/reportes/exportar/xlsx?{{ parametros }}">Excel</a>
+    <a class="btn btn-outline-secondary" href="/reportes/exportar/pdf?{{ parametros }}">PDF</a>
+    <a class="btn btn-outline-secondary" href="/reportes/exportar/csv?{{ parametros }}">CSV</a>
   </p>
 </div>
 <h2>{{ reporte.titulo }}</h2>
 <p class="muted">{{ reporte.subtitulo }}</p>
 {% for s in reporte.secciones %}
-<div class="tarjeta">
+<div class="card card-body">
   <h2>{{ s.titulo }}</h2>
   {% if s.filas %}
   <div class="tabla-wrap"><table>

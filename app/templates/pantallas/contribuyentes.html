@@ -1,8 +1,8 @@
 {% extends "pantallas/base_app.html" %}
 {% block subtitulo %}Contribuyentes administrados por el usuario.{% endblock %}
-{% block acciones %}{% if puede_modificar %}<a class="btn" href="/contribuyentes/nuevo">+ Nuevo contribuyente</a>{% endif %}{% endblock %}
+{% block acciones %}{% if puede_modificar %}<a class="btn btn-primary" href="/contribuyentes/nuevo">+ Nuevo contribuyente</a>{% endif %}{% endblock %}
 {% block cuerpo %}
-<div class="tarjeta tabla-wrap">
+<div class="card card-body tabla-wrap">
   <table>
     <thead><tr><th>RUC / Cédula</th><th>Nombres o razón social</th><th>Tipo</th><th>Credenciales SRI</th><th>Estado</th><th></th></tr></thead>
     <tbody>
@@ -13,7 +13,7 @@
         <td>{{ tipos.get(c.tipo, c.tipo) }}</td>
         <td><span class="etiqueta {{ est_cls }}">{{ est_txt }}</span></td>
         <td><span class="etiqueta {{ 'ok' if c.activo }}">{{ 'Activo' if c.activo else 'Inactivo' }}</span></td>
-        <td>{% if puede_modificar %}<a class="btn sec" href="/contribuyentes/{{ c.id }}/editar">Editar</a>{% endif %}</td>
+        <td>{% if puede_modificar %}<a class="btn btn-outline-secondary" href="/contribuyentes/{{ c.id }}/editar">Editar</a>{% endif %}</td>
       </tr>
       {% else %}
       <tr><td colspan="6" class="vacio">

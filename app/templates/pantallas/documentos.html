@@ -4,12 +4,12 @@
 <form method="post" action="/ia/clasificar-pendientes" style="display:inline">
   <input type="hidden" name="csrf" value="{{ csrf_token(request) }}">
   <input type="hidden" name="contribuyente_id" value="{{ f.contribuyente_id or '' }}">
-  <button class="btn" type="submit">Clasificar pendientes</button>
+  <button class="btn btn-primary" type="submit">Clasificar pendientes</button>
 </form>
-<a class="btn sec" href="/ia/reglas">Reglas</a> <a class="btn sec" href="/ia/consumo">Consumo IA</a>
+<a class="btn btn-outline-secondary" href="/ia/reglas">Reglas</a> <a class="btn btn-outline-secondary" href="/ia/consumo">Consumo IA</a>
 {% endif %}{% endblock %}
 {% block cuerpo %}
-<div class="tarjeta">
+<div class="card card-body">
   <form method="get" action="/documentos" class="filtros">
     <div class="ancho"><label for="f-q">Buscar</label><input id="f-q" name="q" value="{{ f.q }}" maxlength="100" placeholder="RUC, razón social, número o clave de acceso"></div>
     <div><label for="f-tipo">Tipo</label><select id="f-tipo" name="tipo"><option value="">Todos</option>{% for k, v in tipos.items() %}<option value="{{ k }}" {{ 'selected' if f.tipo == k }}>{{ v }}</option>{% endfor %}</select></div>
@@ -21,7 +21,7 @@
     {% if contribuyentes|length > 1 %}
     <div><label for="f-contrib">Contribuyente</label><select id="f-contrib" name="contribuyente"><option value="">Todos</option>{% for c in contribuyentes %}<option value="{{ c.id }}" {{ 'selected' if f.contribuyente_id == c.id }}>{{ c.nombre }}</option>{% endfor %}</select></div>
     {% endif %}
-    <div class="accion"><button class="btn" type="submit">Filtrar</button></div>
+    <div class="accion"><button class="btn btn-primary" type="submit">Filtrar</button></div>
   </form>
   <div class="tabla-wrap">
   <table>
@@ -49,11 +49,10 @@
   </table>
   </div>
   {% if puede_modificar and docs %}
-  <form id="masivo" method="post" action="/ia/reclasificar-masivo" class="filtros" style="margin-top:.8rem"
-        onsubmit="return confirm('¿Asignar esa categoría a todos los documentos seleccionados?');">
+  <form id="masivo" method="post" action="/ia/reclasificar-masivo" class="filtros" style="margin-top:.8rem" data-confirmar="¿Asignar esa categoría a todos los documentos seleccionados?">
     <input type="hidden" name="csrf" value="{{ csrf_token(request) }}">
     <div><label for="m-cat">Reclasificar los seleccionados</label><select id="m-cat" name="categoria_id" required><option value="">Elija una categoría</option>{% for c in categorias_activas %}<option value="{{ c.id }}">{{ c.nombre }}</option>{% endfor %}</select></div>
-    <div class="accion"><button class="btn sec" type="submit">Asignar categoría</button></div>
+    <div class="accion"><button class="btn btn-outline-secondary" type="submit">Asignar categoría</button></div>
   </form>
   {% endif %}
   <p class="muted">{{ total }} documento(s){% if paginas > 1 %} · Página {{ f.pagina }} de {{ paginas }}{% endif %}

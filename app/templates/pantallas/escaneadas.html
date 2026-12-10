@@ -2,7 +2,7 @@
 {% block subtitulo %}Carga, lectura y verificación de facturas escaneadas o fotografiadas.{% endblock %}
 {% block cabeza %}{% if en_marcha %}<meta http-equiv="refresh" content="4">{% endif %}{% endblock %}
 {% block cuerpo %}
-<div class="tarjeta">
+<div class="card card-body">
   <h2>Cargar facturas</h2>
   {% if contribuyentes %}
   <form method="post" action="/facturas-escaneadas" enctype="multipart/form-data">
@@ -25,17 +25,17 @@
     {% else %}
     <p class="muted">Motor «local»: nada se envía a OpenAI.{% if not hay_tesseract %} No se encontró Tesseract: las fotos se completan a mano.{% endif %}</p>
     {% endif %}
-    <button class="btn" type="submit">Subir y leer</button>
+    <button class="btn btn-primary" type="submit">Subir y leer</button>
   </form>
   {% else %}<p class="muted">Primero registre un <a href="/contribuyentes">contribuyente</a>.</p>{% endif %}
 </div>
 
-<div class="tarjeta">
+<div class="card card-body">
   <h2>Archivos cargados</h2>
   <form method="get" action="/facturas-escaneadas" class="filtros">
     <div><label for="f-estado">Estado</label><select id="f-estado" name="estado" data-enviar-al-cambiar><option value="">Todos</option>{% for k, v in estados.items() %}<option value="{{ k }}" {{ 'selected' if estado == k }}>{{ v }}</option>{% endfor %}</select></div>
     {% if contribuyente_id %}<input type="hidden" name="contribuyente" value="{{ contribuyente_id }}">{% endif %}
-    <div class="accion"><button class="btn sec" type="submit">Filtrar</button></div>
+    <div class="accion"><button class="btn btn-outline-secondary" type="submit">Filtrar</button></div>
   </form>
   <div class="tabla-wrap"><table>
     <thead><tr><th>N.º</th><th>Archivo</th><th>Contribuyente</th><th>Estado</th><th>Lectura</th><th>Número</th><th class="num">Total</th><th>Motivo</th></tr></thead>

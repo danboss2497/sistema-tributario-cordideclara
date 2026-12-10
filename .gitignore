@@ -17,3 +17,5 @@ htmlcov/
 tests/ui/artefactos/
 .coverage
 
+data/demo_archivos/
+data/demo_respaldos/
