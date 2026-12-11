@@ -1,6 +1,7 @@
 """Modo asistido (navegador visible): la «persona» se simula respondiendo a los avisos del adaptador.
 
 Se usa el portal SIMULADO y Chromium sin ventana; nunca el SRI real."""
+import time
 from datetime import date
 
 import pytest
@@ -8,7 +9,7 @@ import pytest
 from app.config import settings
 from app.modules.sri import portal as portales
 from app.modules.sri.portal import selectores
-from app.modules.sri.portal.errores import CredencialesInvalidas, NavegadorNoDisponible, VentanaCerrada
+from app.modules.sri.portal.errores import CaptchaRequerido, CredencialesInvalidas, NavegadorNoDisponible, VentanaCerrada
 from app.modules.sri.portal.playwright_portal import PortalPlaywright
 from app.modules.sri.simulador import SimuladorSRI, documentos_demo
 from tests.ayudas import crear_contribuyente, enviar, entrar, ruc_nuevo
@@ -108,6 +109,18 @@ def test_si_el_portal_vuelve_a_rechazar_pide_consultar_otra_vez_sin_cerrar():
             p.iniciar_sesion("demo", "demo")
             claves = [c.clave_acceso for c in p.buscar("compras", *NOV)]
     assert len(claves) == 2 and len(persona.avisos) == 2 and "otra vez" in persona.avisos[1]
+
+
+@sin_navegador
+def test_si_el_portal_rechaza_siempre_se_detiene_pronto_y_sugiere_claves_de_acceso():
+    """Caso real (10/12/2026): el SRI rechazó cada «Consultar» de la persona durante 22 minutos."""
+    with SimuladorSRI(documentos_demo(RUC, cantidad=2), captcha_rechazado=True) as sim:
+        p, persona = _portal(selectores._simulado(sim.url), lambda page: page.click("#btn-buscar"), espera=60)
+        inicio = time.monotonic()
+        with p, pytest.raises(CaptchaRequerido, match="claves de acceso"):
+            p.iniciar_sesion("demo", "demo")
+            list(p.buscar("compras", *NOV))
+    assert len(persona.avisos) == 3 and time.monotonic() - inicio < 30
 
 
 @sin_navegador

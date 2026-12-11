@@ -23,6 +23,7 @@ from app.modules.sri.portal.selectores import MESES, Selectores
 _CLAVE = re.compile(r"\d{49}")
 _FECHA = re.compile(r"(\d{2})/(\d{2})/(\d{4})")
 _VISTO = "data-cordideclara-visto"       # marca de los avisos que ya estaban antes de pulsar «Consultar»
+MAX_RECHAZOS = 3      # «Captcha incorrecta» seguidos al pulsar la persona: más intentos no suelen servir
 RECHAZO = ("El portal del SRI respondió «Captcha incorrecta». Pulse usted «Consultar» en esta ventana (no la cierre); "
            "el sistema continúa solo.")
 
@@ -466,6 +467,13 @@ class PortalPlaywright:
                     texto = "Gracias. Ahora pulse usted «Consultar» en esta ventana (no la cierre)."
                 elif r == "rechazado":
                     rechazos += 1
+                    if rechazos >= MAX_RECHAZOS:
+                        self._estructura("resultados")
+                        raise CaptchaRequerido(
+                            f"El portal del SRI rechazó la consulta {rechazos} veces seguidas («Captcha incorrecta»), "
+                            "también al pulsar usted «Consultar». La verificación del SRI no acepta esta ventana "
+                            "controlada por el sistema. Use «Descargar por claves de acceso»: consulte en su navegador "
+                            "de siempre, baje el reporte y súbalo aquí.")
                     texto = (f"El portal volvió a responder «Captcha incorrecta» ({rechazos + 1} veces). Espere unos "
                              "segundos, pulse «Consultar» otra vez y no cierre esta ventana; el sistema continúa solo.")
                 else:
