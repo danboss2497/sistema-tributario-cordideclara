@@ -1,6 +1,8 @@
 """RF-USR-03, RF-SEG-02 y RF-SEG-03: credenciales del SRI cifradas, solo con consentimiento registrado."""
 import logging
 
+import pytest
+
 from sqlalchemy import select, text
 
 from app.config import settings
@@ -76,6 +78,16 @@ def test_credenciales_incompletas_no_guardan_nada_ni_el_consentimiento():
     assert _filas_crudas(cid) == []
     with SessionLocal() as db:
         assert db.scalars(select(Consentimiento).where(Consentimiento.contribuyente_id == cid)).first() is None
+
+
+@pytest.mark.parametrize("usuario, valido", [("1712345678", True), ("1712345678001", True), ("17123456780011", False),
+                                            ("171234567", False), ("usuario.sri.prueba", True), ("AB123456", True)])
+def test_usuario_numerico_del_sri_debe_ser_cedula_o_ruc(usuario, valido):
+    """Caso real (10/12/2026): se guardó un usuario de 14 dígitos y el SRI respondió «Usuario no encontrado»."""
+    errores = svc.validar_credenciales(usuario, "clave")
+    assert ("usuario_sri" not in errores) is valido
+    if not valido:
+        assert "10 dígitos" in errores["usuario_sri"] and "13" in errores["usuario_sri"]
 
 
 def test_revocar_consentimiento_borra_credenciales():

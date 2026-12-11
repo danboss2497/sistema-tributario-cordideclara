@@ -262,7 +262,8 @@ class PortalPlaywright:
                 return None
             self.page.wait_for_timeout(200)
 
-    def _login_a_mano(self, texto: str) -> None:
+    def _login_a_mano(self, texto: str, fallo: str = "No se completó el inicio de sesión en la ventana a tiempo. "
+                                                       "Vuelva a intentarlo.") -> None:
         self._pedir(texto)
         limite = time.monotonic() + self.espera_manual_s
         while time.monotonic() < limite:
@@ -271,7 +272,7 @@ class PortalPlaywright:
                 return
             self.page.wait_for_timeout(500)
         self._estructura("login")
-        raise CredencialesInvalidas("No se completó el inicio de sesión en la ventana a tiempo. Vuelva a intentarlo.")
+        raise CredencialesInvalidas(fallo)
 
     def _requerir(self, selector: str, nombre: str, segundos: float | None = None) -> None:
         if self._esperar({nombre: selector}, segundos if segundos is not None else self.timeout_ms / 1000) is None:
@@ -340,6 +341,14 @@ class PortalPlaywright:
             resultado = self._sesion_iniciada(30)
         if resultado == "exito":
             return
+        if resultado == "error" and self.asistido:
+            # La persona corrige en la ventana; el sistema NO vuelve a enviar la clave guardada (no bloquea la cuenta).
+            return self._login_a_mano(
+                "El portal del SRI no aceptó el usuario o la clave guardados. Escriba usted los correctos en esta "
+                "ventana y pulse para ingresar (no la cierre); el sistema continúa solo. Después actualice la clave "
+                "en Contribuyentes.",
+                "El portal del SRI no aceptó el usuario o la clave guardados y no se ingresó a tiempo en la ventana. "
+                "Revise la clave del SRI en Contribuyentes (no se reintentó para no bloquear la cuenta).")
         if resultado == "error":
             raise CredencialesInvalidas("El portal del SRI rechazó el usuario o la clave. Actualice las credenciales "
                                         "del contribuyente (no se reintentó para no bloquear la cuenta).")

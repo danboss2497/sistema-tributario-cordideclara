@@ -135,6 +135,27 @@ def test_mes_vacio_en_modo_asistido_deja_confirmar_y_avisa_antes_de_cerrar():
 
 
 @sin_navegador
+def test_clave_guardada_rechazada_la_persona_la_corrige_en_la_ventana_sin_cerrar():
+    """Caso real (10/12/2026): con la clave guardada, el SRI respondió «usuario o clave incorrectos» y la ventana se
+    cerró en 4 s. En modo asistido la persona corrige en la ventana; el sistema no vuelve a enviar la clave guardada."""
+    with SimuladorSRI(documentos_demo(RUC, cantidad=2)) as sim:
+        p, persona = _portal(selectores._simulado(sim.url), _entrar_a_mano)
+        with p:
+            p.iniciar_sesion("demo", "clave-vieja")
+            claves = [c.clave_acceso for c in p.buscar("compras", *NOV)]
+    assert len(claves) == 2 and len(persona.avisos) == 1
+    assert "no aceptó el usuario o la clave guardados" in persona.avisos[0] and "Contribuyentes" in persona.avisos[0]
+
+
+@sin_navegador
+def test_clave_guardada_rechazada_y_nadie_corrige_lo_explica():
+    with SimuladorSRI([]) as sim:
+        p, _ = _portal(selectores._simulado(sim.url), lambda page: None, espera=1)
+        with p, pytest.raises(CredencialesInvalidas, match="Contribuyentes"):
+            p.iniciar_sesion("demo", "clave-vieja")
+
+
+@sin_navegador
 def test_si_el_boton_cambio_la_persona_consulta_a_mano():
     with SimuladorSRI(documentos_demo(RUC, cantidad=2), portal_cambiado=True) as sim:
         p, persona = _portal(selectores._simulado(sim.url), lambda page: page.click("#btn-consultar"))

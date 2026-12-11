@@ -117,6 +117,10 @@ def validar_credenciales(usuario_sri: str, clave_sri: str) -> dict[str, str]:
     errores = {}
     if not (3 <= len(usuario_sri) <= MAX_CRED) or _CONTROL.search(usuario_sri):
         errores["usuario_sri"] = f"Ingrese el usuario del SRI (entre 3 y {MAX_CRED} caracteres)."
+    elif usuario_sri.isdigit() and len(usuario_sri) not in (10, 13):
+        # el SRI identifica con cédula (10 dígitos) o RUC (13); con otro largo responde «Usuario no encontrado»
+        errores["usuario_sri"] = (f"El usuario del SRI tiene {len(usuario_sri)} dígitos: debe ser la cédula (10 dígitos) "
+                                  "o el RUC (13 dígitos), sin espacios ni guiones.")
     if not (1 <= len(clave_sri) <= MAX_CRED) or _CONTROL.search(clave_sri):
         errores["clave_sri"] = f"Ingrese la clave del SRI (hasta {MAX_CRED} caracteres)."
     return errores
